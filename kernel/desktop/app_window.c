@@ -2,6 +2,7 @@
 #include "app_canvas.h"
 
 #ifdef GPT_R_GRAPHICS
+#include "style.h"
 #include "../drivers/keyboard.h"
 #include "../shell/shell_internal.h"
 
@@ -239,19 +240,20 @@ void app_window_draw(unsigned int slot, unsigned int x, unsigned int y, int focu
         return;
     }
     struct app_console *console = &consoles[slot];
-    vga_graphics_fill(x, y, APP_WINDOW_WIDTH, APP_WINDOW_HEIGHT, 0x0a1422);
+    const struct desktop_style *style = desktop_style;
+    vga_graphics_fill(x, y, APP_WINDOW_WIDTH, APP_WINDOW_HEIGHT, style->console);
     const unsigned int first = clip_y > y ? (clip_y - y) / VGA_LINE_HEIGHT : 0;
     const unsigned int end = (clip_y + clip_height - y + VGA_LINE_HEIGHT - 1) / VGA_LINE_HEIGHT;
     for (unsigned int r = first; r < APP_WINDOW_ROWS && r < end; ++r) {
         const unsigned char *cells = row_cells(console, r);
         for (unsigned int c = 0; c < APP_WINDOW_COLUMNS; ++c)
             if (cells[c] > ' ')
-                vga_graphics_overlay_glyph(x + c * VGA_OVERLAY_CELL_WIDTH, y + r * VGA_LINE_HEIGHT,
-                    cells[c], 0xe7eef8);
+                vga_graphics_console_glyph(x + c * VGA_OVERLAY_CELL_WIDTH, y + r * VGA_LINE_HEIGHT,
+                    cells[c], style->console_text);
     }
     if (focused && console->capacity)
         vga_graphics_fill(x + console->col * VGA_OVERLAY_CELL_WIDTH,
-            y + (console->row + 1) * VGA_LINE_HEIGHT - 3, VGA_OVERLAY_CELL_WIDTH - 2, 2, 0x61dcf5);
+            y + (console->row + 1) * VGA_LINE_HEIGHT - 3, VGA_OVERLAY_CELL_WIDTH - 2, 2, style->accent);
 }
 
 #endif

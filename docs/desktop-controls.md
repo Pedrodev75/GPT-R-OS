@@ -21,10 +21,26 @@ O botão **Encerrar** e a tecla `Delete` encerram o processo.
 O relógio na barra lê a hora do RTC. Para mostrar a hora local do host
 no QEMU, acrescente `-rtc base=localtime` ao comando da máquina virtual.
 
-Em **Configuracoes**, clique no tema ou pressione `1` para alternar entre
-os fundos azul e verde. Clique no relógio ou pressione `2` para alternar
-entre 12h e 24h. Cada alteração bem-sucedida é salva em
-`/CONFIG/DESKTOP.DAT`. O padrão é fundo azul e relógio de 24h.
+Em **Configurações**, clique no tema ou pressione `1` para alternar entre
+Claro e Escuro. Clique no relógio ou pressione `2` para alternar entre 12h
+e 24h. Cada alteração bem-sucedida é salva em `/CONFIG/DESKTOP.DAT`.
+O formato GTD1 permanece compatível. O valor que selecionava Azul passa a
+selecionar Claro, e o de Verde passa a selecionar Escuro. O padrão continua
+sendo o valor zero para o tema e o relógio de 24h.
+
+O tema cobre o desktop, o menu Iniciar, a barra de tarefas, as molduras e
+as ferramentas do sistema. O Terminal usa o tema até que o comando
+`color` escolha uma combinação de cores. Aplicativos GTRA que desenham
+na própria área de conteúdo controlam suas próprias cores e recebem
+cliques nas mesmas coordenadas.
+
+O sistema usa máscaras de glifos integradas ao kernel para **Inter** nos
+controles e **IBM Plex Mono** no texto de console e no Editor, mantendo a
+grade 1024×768 e as dimensões das células. Para regenerar as máscaras no
+host, use `tools/rasterize-ui-fonts.py` com as fontes e Pillow. A build
+normal usa os dados já gerados. As duas fontes seguem a SIL OFL 1.1.
+[Licença da Inter](../kernel/desktop/Inter-OFL.txt) ·
+[Licença da IBM Plex Mono](../kernel/drivers/Console-Font-OFL.txt)
 
 ## Lixeira
 

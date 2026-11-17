@@ -4,6 +4,7 @@
 #include "../fs/file_type.h"
 
 #ifdef GPT_R_GRAPHICS
+#include "../desktop/style.h"
 
 enum {
     TEXT_LIMIT = 4096, HISTORY_STATES = 17,
@@ -20,11 +21,18 @@ enum {
     COLUMN_RIGHT = 270, NOTICE_X = 280, ENCODING_X = EDITOR_WIDTH - 90,
     DIALOG_WIDTH = 560, DIALOG_HEIGHT = 140,
     DIALOG_LEFT = (EDITOR_WIDTH - DIALOG_WIDTH) / 2,
-    DIALOG_TOP = (EDITOR_HEIGHT - DIALOG_HEIGHT) / 2,
-    BACKGROUND = 0x0b1423, PANEL = 0x142338, ACTIVE = 0x1a2c45,
-    BORDER = 0x2e415c, LABEL = 0x9bacc4, TEXT = 0xe7eef8, ACCENT = 0x61dcf5,
-    MUTED = 0x8095ac, UNSAVED = 0xffcb82
+    DIALOG_TOP = (EDITOR_HEIGHT - DIALOG_HEIGHT) / 2
 };
+
+#define BACKGROUND (desktop_style->surface)
+#define PANEL (desktop_style->panel)
+#define ACTIVE (desktop_style->selection)
+#define BORDER (desktop_style->border)
+#define LABEL (desktop_style->muted)
+#define TEXT (desktop_style->text)
+#define ACCENT (desktop_style->accent)
+#define MUTED (desktop_style->muted)
+#define UNSAVED (desktop_style->gold)
 
 struct editor {
     unsigned int length, cursor, top, left, goal;
@@ -355,13 +363,12 @@ static void fill(unsigned int x, unsigned int y, unsigned int width,
 
 static void glyph(unsigned int x, unsigned int y, unsigned char ch, unsigned int rgb)
 {
-    vga_graphics_overlay_glyph(client_x + x, client_y + y, ch, rgb);
+    vga_graphics_console_glyph(client_x + x, client_y + y, ch, rgb);
 }
 
 static void label(unsigned int x, unsigned int y, const char *text, unsigned int rgb)
 {
-    for (; *text; ++text, x += CELL)
-        glyph(x, y, (unsigned char)*text, rgb);
+    desktop_text(client_x + x, client_y + y, text, rgb);
 }
 
 static void right_number(unsigned int x, unsigned int y, unsigned int number, unsigned int rgb)
@@ -422,14 +429,10 @@ static void paint_row(unsigned int index, const struct editor_row *next, int for
             continue;
 
         const unsigned int x = VIEW_X + col * CELL;
-        if (!glyph || glyph == ' ') {
-            fill(x, y, CELL, ROW_HEIGHT, background);
-        } else {
-            static const unsigned int ink[] = {TEXT, ACCENT, 0xffcf83, 0x8eaca1};
-            vga_graphics_overlay_cell(client_x + x,
-                client_y + y, glyph, ink[next->styles[col]], background);
-            fill(x, y + VGA_OVERLAY_GLYPH_HEIGHT, CELL,
-                ROW_HEIGHT - VGA_OVERLAY_GLYPH_HEIGHT, background);
+        fill(x, y, CELL, ROW_HEIGHT, background);
+        if (glyph && glyph != ' ') {
+            const unsigned int ink[] = {TEXT, ACCENT, desktop_style->purple, desktop_style->green};
+            vga_graphics_console_glyph(client_x + x, client_y + y, glyph, ink[next->styles[col]]);
         }
         if (caret)
             fill(x, y + 1, 2, ROW_HEIGHT - 2, ACCENT);
@@ -569,13 +572,13 @@ static void draw_status(const struct editor *edit, unsigned int line, unsigned i
     }
     if (!view.initialized || line != view.line) {
         const unsigned int right = 116;
-        fill(right - 4 * CELL, STATUS_Y, 4 * CELL, VGA_OVERLAY_GLYPH_HEIGHT, PANEL);
+        fill(right - 4 * CELL, STATUS_Y, 4 * CELL, ROW_HEIGHT, PANEL);
         right_number(right, STATUS_Y, line + 1, TEXT);
         view.line = line;
     }
     if (!view.initialized || col != view.column) {
         fill(COLUMN_RIGHT - 5 * CELL, STATUS_Y, 5 * CELL,
-            VGA_OVERLAY_GLYPH_HEIGHT, PANEL);
+            ROW_HEIGHT, PANEL);
         right_number(COLUMN_RIGHT, STATUS_Y, col + 1, TEXT);
         view.column = col;
     }
@@ -583,7 +586,8 @@ static void draw_status(const struct editor *edit, unsigned int line, unsigned i
         fill(NOTICE_X, STATUS_Y, ENCODING_X - NOTICE_X - 8,
             VGA_OVERLAY_GLYPH_HEIGHT, PANEL);
         if (edit->notice)
-            label(NOTICE_X, STATUS_Y, edit->notice, UNSAVED);
+            desktop_text_fit(client_x + NOTICE_X, client_y + STATUS_Y, edit->notice,
+                UNSAVED, ENCODING_X - NOTICE_X - 8);
         view.notice = edit->notice;
     }
 }

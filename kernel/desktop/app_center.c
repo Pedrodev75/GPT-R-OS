@@ -253,28 +253,35 @@ static void utf8_lines(unsigned int x, unsigned int y, const char *text, unsigne
     unsigned int size = 0;
     while (bytes[size])
         ++size;
+    const unsigned int width = columns * TOOL_CELL;
     for (unsigned int row = 0; row < rows && size; ++row) {
-        unsigned int length = 0, space = 0;
-        for (unsigned int col = 0; col < columns && length < size; ++col) {
+        unsigned int length = 0, space = 0, pixels = 0;
+        while (length < size) {
             unsigned int cp;
             const unsigned int count = pkg_utf8(bytes + length, size - length, &cp);
             if (!count)
                 return;
+            const unsigned int advance = desktop_glyph_advance(shell_codepoint_glyph(cp));
+            if (pixels + advance > width)
+                break;
             if (cp == ' ')
                 space = length;
+            pixels += advance;
             length += count;
         }
         if (row + 1 < rows && length < size && bytes[length] != ' ' && space)
             length = space;
-        for (unsigned int col = 0; length; ++col) {
+        for (unsigned int left = x; length;) {
             unsigned int cp;
             const unsigned int count = pkg_utf8(bytes, length, &cp);
             bytes += count;
             size -= count;
             length -= count;
-            if (col + 1 == columns && row + 1 == rows && size)
+            if (!length && row + 1 == rows && size)
                 cp = '.';
-            vga_graphics_overlay_glyph(x + col * TOOL_CELL, y + row * 24, shell_codepoint_glyph(cp), color);
+            const unsigned char glyph = shell_codepoint_glyph(cp);
+            desktop_draw_glyph(left, y + row * 24, glyph, color);
+            left += desktop_glyph_advance(glyph);
         }
         while (size && *bytes == ' ') {
             ++bytes;
@@ -299,6 +306,9 @@ void center_draw(unsigned int x, unsigned int y)
 {
     vga_graphics_fill(x, y, CENTER_WIDTH, CENTER_HEIGHT, TOOL_BG);
     vga_graphics_fill(x, y, CENTER_WIDTH, 46, TOOL_PANEL);
+    vga_graphics_fill(x, y + 45, CENTER_WIDTH, 1, TOOL_BORDER);
+    vga_graphics_fill(x, y + FOOTER - 8, CENTER_WIDTH, CENTER_HEIGHT - FOOTER + 8, TOOL_PANEL);
+    vga_graphics_fill(x, y + FOOTER - 8, CENTER_WIDTH, 1, TOOL_BORDER);
     if (center.viewing) {
         tool_label(x + 24, y + 11, "Instalar pacote", TOOL_TEXT);
         draw_details(x + 24, y + ROW_TOP, &center.preview, 47);
@@ -313,6 +323,8 @@ void center_draw(unsigned int x, unsigned int y)
             const unsigned int top = y + ROW_TOP + i * ROW_HEIGHT;
             vga_graphics_fill(x + 16, top, 349, ROW_HEIGHT - 3,
                 center.selected == i ? TOOL_HILITE : TOOL_ROW);
+            if (center.selected == i)
+                vga_graphics_fill(x + 16, top + 5, 3, ROW_HEIGHT - 13, TOOL_BLUE);
             utf8_lines(x + 26, top + 7, item->pkg.name, 20, 1,
                 item->state == PKG_INSTALLED ? TOOL_TEXT : TOOL_GOLD);
         }

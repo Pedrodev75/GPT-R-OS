@@ -2,6 +2,7 @@
 
 #ifdef GPT_R_GRAPHICS
 #include "tool_view.h"
+#include "style.h"
 #include "file_icons.h"
 #include "../fs/fat16.h"
 
@@ -242,22 +243,29 @@ void shortcuts_draw(unsigned int selected)
             continue;
         const unsigned int x = item->x, y = item->y;
         const int marked = i == selected;
+        const struct desktop_style *style = desktop_style;
+        const unsigned int background = marked ? style->selection : style->wallpaper_bottom;
         if (marked)
-            vga_graphics_fill(x, y, SHORTCUT_WIDTH, SHORTCUT_HEIGHT, TOOL_HILITE);
-        const unsigned int background = marked ? TOOL_HILITE : 0x15253a;
+            vga_graphics_fill(x, y, SHORTCUT_WIDTH, SHORTCUT_HEIGHT, background);
         const char *title = item->target;
         for (const char *ch = title; *ch; ++ch)
             if (*ch == '/')
                 title = ch + 1;
         file_icon_draw(file_icon_kind(title, item->kind == SHORTCUT_FOLDER),
-            x + 21, y + 1, 2, background);
+            x + (SHORTCUT_WIDTH - 44) / 2, y + 2, 2, background);
         title = i == 0 ? "Home" : i == 1 ? "Apps" : title;
-        unsigned int width = 0;
-        while (width < 5 && title[width] && (item->kind == SHORTCUT_FOLDER || title[width] != '.'))
-            ++width;
-        const unsigned int left = x + (SHORTCUT_WIDTH - width * TOOL_CELL) / 2;
-        for (unsigned int j = 0; j < width; ++j)
-            vga_graphics_overlay_glyph(left + j * TOOL_CELL, y + 48, title[j], TOOL_TEXT);
+        char label[9];
+        unsigned int size = 0;
+        while (size < sizeof(label) - 1 && title[size] &&
+            (item->kind == SHORTCUT_FOLDER || title[size] != '.')) {
+            label[size] = title[size];
+            ++size;
+        }
+        label[size] = 0;
+        const unsigned int width = desktop_text_width(label);
+        const unsigned int inset = width <= SHORTCUT_WIDTH - 8 ? (SHORTCUT_WIDTH - width) / 2 : 4;
+        desktop_text_fit(x + inset, y + 46, label,
+            marked ? style->text : style->wallpaper_ink, SHORTCUT_WIDTH - 8);
     }
 }
 

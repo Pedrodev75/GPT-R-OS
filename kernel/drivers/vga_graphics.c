@@ -330,6 +330,47 @@ void vga_graphics_fill(unsigned int x, unsigned int y, unsigned int width,
         refresh_overlays(x, y, right, bottom);
 }
 
+static unsigned int blend_coverage(unsigned int under, unsigned int over, unsigned int a)
+{
+    const unsigned int r = ((under >> 16) * (15 - a) + (over >> 16) * a) / 15;
+    const unsigned int g = (((under >> 8) & 255) * (15 - a) + ((over >> 8) & 255) * a) / 15;
+    const unsigned int b = ((under & 255) * (15 - a) + (over & 255) * a) / 15;
+    return (r << 16) | (g << 8) | b;
+}
+
+void vga_graphics_mask(unsigned int x, unsigned int y, unsigned int width,
+    unsigned int height, const unsigned char *coverage, unsigned int rgb)
+{
+    const unsigned int left = x < clip_left ? clip_left : x;
+    const unsigned int top = y < clip_top ? clip_top : y;
+    const unsigned int right = x + width < clip_right ? x + width : clip_right;
+    const unsigned int bottom = y + height < clip_bottom ? y + height : clip_bottom;
+    if (left >= right || top >= bottom)
+        return;
+    for (unsigned int row = top; row < bottom; ++row) {
+        struct frame_row *line = &frame_rows[row];
+        volatile unsigned char *pixels = video + row * pitch;
+        if (frame_active)
+            mark_span(line, left, right);
+        for (unsigned int col = left; col < right; ++col) {
+            const unsigned int index = (row - y) * width + col - x;
+            const unsigned int a = (coverage[index / 2] >> (index % 2 ? 0 : 4)) & 15;
+            if (!a || (frame_storage <= 0 && a < 8))
+                continue;
+            unsigned int color = rgb;
+            if (frame_storage > 0) {
+                if (a < 15)
+                    color = blend_coverage(line->pixels[col], rgb, a);
+                line->pixels[col] = color;
+            }
+            if (!frame_active)
+                present_pixel(pixels + col * 3, screen_cached ? line->shown + col : 0, color);
+        }
+    }
+    if (!frame_active)
+        refresh_overlays(left, top, right, bottom);
+}
+
 static void rect(unsigned int x, unsigned int y, unsigned int width,
     unsigned int height, unsigned char color)
 {
@@ -513,19 +554,70 @@ void vga_graphics_overlay_cell(unsigned int x, unsigned int y,
     overlay_glyph(x, y, glyph, foreground, background);
 }
 
+struct console_glyph {
+    unsigned short offset;
+    unsigned char width, height;
+    signed char left, top;
+};
+
+#include "console_font.inc"
+
+void vga_graphics_console_glyph(unsigned int x, unsigned int y,
+    unsigned char glyph, unsigned int rgb)
+{
+    unsigned int index;
+    if (glyph >= 32 && glyph <= 126)
+        index = glyph - 32;
+    else if (glyph >= 0x80 && glyph <= 0xa9)
+        index = 95 + glyph - 0x80;
+    else if (glyph == 0xf0)
+        index = 95 + 42;
+    else if (glyph >= 0xf1 && glyph <= 0xf3) {
+        static const unsigned char marks[] = {'`', '~', '^'};
+        index = marks[glyph - 0xf1] - 32;
+    } else {
+        index = '?' - 32;
+    }
+    const struct console_glyph *g = &console_glyphs[index];
+    if (g->width && g->height)
+        vga_graphics_mask(x + 2 + g->left, y + 18 + g->top,
+            g->width, g->height, console_mask + g->offset, rgb);
+}
+
+static int console_dark = 1, console_custom;
+static const unsigned int console_ink[2][16] = {
+    {0x182638, 0x1e50aa, 0x11613e, 0x00647b, 0xa12d3d, 0x884683, 0x754209, 0x334861,
+     0x4e6178, 0x125db2, 0x116343, 0x116878, 0xa72a3c, 0x723c93, 0x74510c, 0x17273b},
+    {0x151e29, 0x80adf8, 0x89cfa9, 0x8cc9d5, 0xf0a0a6, 0xe2a9e6, 0xf3bd8b, 0xd0d9e7,
+     0xabbace, 0x98bcff, 0x99deb8, 0xa1deeb, 0xffa0ab, 0xe6b6fc, 0xf9d491, 0xe6edf7}
+};
+
+void vga_graphics_set_console_theme(int dark)
+{
+    console_dark = dark != 0;
+}
+
+void vga_graphics_use_custom_console_colors(void)
+{
+    console_custom = 1;
+}
+
+static unsigned int console_foreground(unsigned short value)
+{
+    const unsigned int index = (value >> 8) & 15;
+    return console_custom ? palette[index] : console_ink[console_dark][index];
+}
+
 static void render_cell(unsigned int cell, unsigned short value)
 {
-    const unsigned int foreground = palette[(value >> 8) & 15];
-    const unsigned int background = palette[(value >> 12) & 7];
+    const unsigned int foreground = console_foreground(value);
+    const unsigned int background = console_custom ? palette[(value >> 12) & 7] :
+        console_dark ? 0x151e29 : 0xf6f8fc;
     const unsigned int x = console_x + (cell % COLUMNS) * VGA_CELL_WIDTH;
     const unsigned int y = console_y + (cell / COLUMNS) * VGA_LINE_HEIGHT;
-    if ((unsigned char)value == ' ') {
-        vga_graphics_fill(x, y, VGA_CELL_WIDTH, VGA_LINE_HEIGHT, background);
-        return;
-    }
-    overlay_glyph(x, y, (unsigned char)value, foreground, background);
-    vga_graphics_fill(x, y + VGA_OVERLAY_GLYPH_HEIGHT, VGA_CELL_WIDTH,
-        VGA_LINE_HEIGHT - VGA_OVERLAY_GLYPH_HEIGHT, background);
+    vga_graphics_fill(x, y, VGA_CELL_WIDTH, VGA_LINE_HEIGHT, background);
+    if ((unsigned char)value != ' ')
+        vga_graphics_console_glyph(x, y, (unsigned char)value, foreground);
 }
 
 static void redraw_cursor(void)
@@ -533,9 +625,9 @@ static void redraw_cursor(void)
     const unsigned int cell = cursor_slot - 1;
     render_cell(cell, cells[cell]);
     if (cursor_visible)
-        rect(console_x + cell % COLUMNS * VGA_CELL_WIDTH,
+        vga_graphics_fill(console_x + cell % COLUMNS * VGA_CELL_WIDTH,
             console_y + cell / COLUMNS * VGA_LINE_HEIGHT + VGA_OVERLAY_GLYPH_HEIGHT,
-            VGA_CELL_WIDTH, 1, 15);
+            VGA_CELL_WIDTH, 1, console_foreground(cells[cell]));
 }
 
 void vga_graphics_put(unsigned int cell, unsigned short value)

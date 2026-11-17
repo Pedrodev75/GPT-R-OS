@@ -3,41 +3,46 @@
 
 #ifdef GPT_R_GRAPHICS
 #include "../drivers/vga_graphics.h"
+#include "style.h"
 
-enum {
-    TOOL_BG = 0x0c1728, TOOL_PANEL = 0x15263c, TOOL_ROW = 0x122136,
-    TOOL_BORDER = 0x324962, TOOL_HILITE = 0x234665,
-    TOOL_TEXT = 0xe5edf8, TOOL_MUTED = 0x9db2cb,
-    TOOL_BLUE = 0x65daf1, TOOL_GOLD = 0xf4c477, TOOL_GREEN = 0x81e2b1,
-    TOOL_RED = 0xffaaa8, TOOL_CELL = VGA_OVERLAY_CELL_WIDTH
-};
+#define TOOL_BG (desktop_style->surface)
+#define TOOL_PANEL (desktop_style->panel)
+#define TOOL_ROW (desktop_style->row)
+#define TOOL_BORDER (desktop_style->border)
+#define TOOL_HILITE (desktop_style->selection)
+#define TOOL_TEXT (desktop_style->text)
+#define TOOL_MUTED (desktop_style->muted)
+#define TOOL_BLUE (desktop_style->accent)
+#define TOOL_GOLD (desktop_style->gold)
+#define TOOL_GREEN (desktop_style->green)
+#define TOOL_RED (desktop_style->red)
+enum { TOOL_CELL = VGA_OVERLAY_CELL_WIDTH };
 
 static inline void tool_label(unsigned int x, unsigned int y, const char *text, unsigned int color)
 {
-    for (; *text; ++text, x += TOOL_CELL)
-        vga_graphics_overlay_glyph(x, y, (unsigned char)*text, color);
+    desktop_text(x, y, text, color);
 }
 
 static inline void tool_number(unsigned int x, unsigned int y, unsigned int number, unsigned int color)
 {
-    char digits[10];
-    unsigned int count = 0;
+    char digits[11];
+    unsigned int first = sizeof(digits) - 1;
+    digits[first] = 0;
     do {
-        digits[count++] = '0' + number % 10;
+        digits[--first] = '0' + number % 10;
         number /= 10;
     } while (number);
-    while (count) {
-        vga_graphics_overlay_glyph(x, y, digits[--count], color);
-        x += TOOL_CELL;
-    }
+    desktop_text(x, y, digits + first, color);
 }
 
 static inline void tool_button(unsigned int x, unsigned int y, unsigned int width,
     const char *label, unsigned int color, int enabled)
 {
-    vga_graphics_fill(x, y, width, 33, enabled ? TOOL_HILITE : TOOL_PANEL);
-    vga_graphics_fill(x, y + 32, width, 1, TOOL_BORDER);
-    tool_label(x + 10, y + 5, label, enabled ? color : TOOL_MUTED);
+    vga_graphics_fill(x, y, width, 33, TOOL_BORDER);
+    vga_graphics_fill(x + 1, y + 1, width - 2, 31, enabled ? TOOL_HILITE : TOOL_PANEL);
+    const unsigned int text_width = desktop_text_width(label);
+    const unsigned int padding = text_width < width - 12 ? (width - text_width) / 2 : 6;
+    desktop_text_fit(x + padding, y + 6, label, enabled ? color : TOOL_MUTED, width - 12);
 }
 
 static inline int tool_hit(unsigned int x, unsigned int y, unsigned int left,

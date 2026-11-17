@@ -68,6 +68,9 @@ static void command_color(unsigned int *row, const unsigned char *argument)
     unsigned long long flags;
     /* The PIT redraws the header from IRQ0. Recolor it atomically. */
     __asm__ volatile ("pushfq; pop %0; cli" : "=r"(flags) : : "memory");
+#ifdef GPT_R_GRAPHICS
+    vga_graphics_use_custom_console_colors();
+#endif
     console_color = color;
     for (unsigned int i = 0; i < FIRST_ROW * WIDTH; ++i)
         console_put(i, color | (console_get(i) & 0xff));

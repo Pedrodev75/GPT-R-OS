@@ -335,16 +335,11 @@ int trash_click(unsigned int x, unsigned int y)
     return 1;
 }
 
-static void draw_path(unsigned int x, unsigned int y, const char *path, unsigned int max)
-{
-    for (unsigned int i = 0; i < max && path[i]; ++i)
-        vga_graphics_overlay_glyph(x + i * TOOL_CELL, y, path[i], TOOL_TEXT);
-}
-
 void trash_draw(unsigned int x, unsigned int y)
 {
     vga_graphics_fill(x, y, TRASH_WIDTH, TRASH_HEIGHT, TOOL_BG);
     vga_graphics_fill(x, y, TRASH_WIDTH, 46, TOOL_PANEL);
+    vga_graphics_fill(x, y + 45, TRASH_WIDTH, 1, TOOL_BORDER);
     tool_label(x + 24, y + 12, "Arquivo", TOOL_MUTED);
     tool_label(x + 251, y + 12, "Caminho original", TOOL_MUTED);
     for (unsigned int i = 0; i < bin.count; ++i) {
@@ -356,13 +351,15 @@ void trash_draw(unsigned int x, unsigned int y)
         for (const char *p = path; *p; ++p)
             if (*p == '/')
                 base = p + 1;
-        draw_path(x + 24, top + 5, base, 12);
-        draw_path(x + 251, top + 5, path, 32);
+        desktop_text_fit(x + 24, top + 5, base, TOOL_TEXT, 210);
+        desktop_text_fit(x + 251, top + 5, path, TOOL_TEXT, TRASH_WIDTH - 275);
     }
     if (!bin.count)
         tool_label(x + 24, y + ROW_TOP + 8, "Lixeira vazia", TOOL_MUTED);
     if (bin.notice)
         tool_label(x + 16, y + 310, bin.notice, TOOL_GOLD);
+    vga_graphics_fill(x, y + FOOTER - 9, TRASH_WIDTH, TRASH_HEIGHT - FOOTER + 9, TOOL_PANEL);
+    vga_graphics_fill(x, y + FOOTER - 9, TRASH_WIDTH, 1, TOOL_BORDER);
     tool_button(x + 16, y + FOOTER, 44, "<", TOOL_TEXT, bin.page != 0);
     tool_button(x + 69, y + FOOTER, 44, ">", TOOL_TEXT, bin.more);
     tool_number(x + 126, y + FOOTER + 5, bin.page + 1, TOOL_MUTED);

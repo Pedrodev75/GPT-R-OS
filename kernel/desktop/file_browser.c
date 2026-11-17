@@ -525,6 +525,7 @@ static void draw_row(unsigned int x, unsigned int y, unsigned int index)
     const enum file_icon_kind kind = file_icon_kind(file->name, folder);
     const unsigned int accent = file_icon_color(kind);
     vga_graphics_fill(x, y, BROWSER_WIDTH - 28, FILE_ROW_HEIGHT, background);
+    vga_graphics_fill(x, y + FILE_ROW_HEIGHT - 1, BROWSER_WIDTH - 28, 1, TOOL_PANEL);
     if (index == browser.selected)
         vga_graphics_fill(x, y + 5, 3, FILE_ROW_HEIGHT - 10, TOOL_BLUE);
     file_icon_draw(kind, x + 13, y + 7, 1, background);
@@ -544,26 +545,27 @@ void browser_draw(unsigned int x, unsigned int y, unsigned int clip_y, unsigned 
 {
     vga_graphics_fill(x, y, BROWSER_WIDTH, BROWSER_HEIGHT, TOOL_BG);
     vga_graphics_fill(x, y, BROWSER_WIDTH, 55, TOOL_PANEL);
+    vga_graphics_fill(x, y + 54, BROWSER_WIDTH, 1, TOOL_BORDER);
     tool_button(x + 14, y + 12, 116, "Voltar", TOOL_TEXT, browser.history_count != 0);
     tool_button(x + 140, y + 12, 100, "Subir", TOOL_TEXT, browser.here.depth != 0);
     tool_button(x + 384, y + 12, 124, "Colar", TOOL_TEXT, clipboard.available && !browser.loading);
-    tool_button(x + 526, y + 12, 196, "Novo   v", TOOL_BLUE, browser.mounted && !browser.loading);
+    tool_button(x + 526, y + 12, 196, "Novo", TOOL_BLUE, browser.mounted && !browser.loading);
+    tool_label(x + 698, y + 18, "v", browser.mounted && !browser.loading ? TOOL_BLUE : TOOL_MUTED);
 
     vga_graphics_fill(x + 14, y + 63, BROWSER_WIDTH - 28, 32, TOOL_ROW);
     tool_label(x + 25, y + 69, browser.here.depth ? "Disco /" : "Disco / FAT16", TOOL_BLUE);
     if (browser.here.depth) {
-        unsigned int col = 153;
+        unsigned int col = 89;
         if (browser.here.depth > 2) {
             tool_label(x + col, y + 69, "... /", TOOL_MUTED);
-            col += 6 * TOOL_CELL;
+            col += desktop_text_width("... /") + 12;
         }
         if (browser.here.depth > 1) {
             const char *name = browser.here.folders[browser.here.depth - 2].name;
             tool_label(x + col, y + 69, name, TOOL_MUTED);
-            for (; *name; ++name)
-                col += TOOL_CELL;
-            tool_label(x + col + TOOL_CELL, y + 69, "/", TOOL_MUTED);
-            col += 3 * TOOL_CELL;
+            col += desktop_text_width(name);
+            tool_label(x + col + 11, y + 69, "/", TOOL_MUTED);
+            col += 28;
         }
         tool_label(x + col, y + 69, browser.here.folders[browser.here.depth - 1].name, TOOL_TEXT);
     }
@@ -583,15 +585,18 @@ void browser_draw(unsigned int x, unsigned int y, unsigned int clip_y, unsigned 
         }
 
     vga_graphics_fill(x, y + 446, BROWSER_WIDTH, 52, TOOL_PANEL);
+    vga_graphics_fill(x, y + 446, BROWSER_WIDTH, 1, TOOL_BORDER);
     if (browser.naming) {
         static const char *const names[] = {
             [NAME_FOLDER] = "Nome da pasta", [NAME_TEXT] = "Nome do .txt",
             [NAME_SOURCE] = "Nome do .asm", [NAME_RENAME] = "Novo nome 8.3"
         };
         tool_label(x + 14, y + 455, names[browser.naming], TOOL_MUTED);
-        vga_graphics_fill(x + 278, y + 448, 210, 34, TOOL_BG);
-        tool_label(x + 286, y + 455, (const char *)browser.new_name, TOOL_TEXT);
-        vga_graphics_fill(x + 286 + browser.name_length * TOOL_CELL, y + 475, 10, 2, TOOL_BLUE);
+        const char *name = (const char *)browser.new_name;
+        vga_graphics_fill(x + 278, y + 448, 210, 34, TOOL_BLUE);
+        vga_graphics_fill(x + 279, y + 449, 208, 32, TOOL_BG);
+        tool_label(x + 286, y + 455, name, TOOL_TEXT);
+        vga_graphics_fill(x + 287 + desktop_text_width(name), y + 457, 1, 17, TOOL_BLUE);
         tool_button(x + 500, y + 448, 92, browser.naming == NAME_RENAME ? "OK" : "Criar", TOOL_BLUE, 1);
         tool_button(x + 602, y + 448, 112, "Sair", TOOL_TEXT, 1);
     } else {
@@ -599,14 +604,14 @@ void browser_draw(unsigned int x, unsigned int y, unsigned int clip_y, unsigned 
         tool_button(x + 62, y + 452, 42, ">", TOOL_TEXT, browser.more);
         tool_number(x + 114, y + 458, browser.page + 1, TOOL_MUTED);
         const char *notice = browser.notice ? browser.notice : "Duplo clique ou Enter para abrir";
-        for (unsigned int i = 0; i < 35 && notice[i]; ++i)
-            vga_graphics_overlay_glyph(x + 150 + i * TOOL_CELL, y + 458, notice[i], TOOL_MUTED);
+        desktop_text_fit(x + 150, y + 458, notice, TOOL_MUTED, BROWSER_WIDTH - 164);
     }
     if (browser.context_open) {
         const unsigned int left = x + browser.context_x, top = y + browser.context_y;
         const unsigned int height = menu_count() * MENU_ROW;
-        vga_graphics_fill(left + 3, top + 4, CONTEXT_WIDTH, height, 0x080e19);
+        vga_graphics_fill(left + 3, top + 4, CONTEXT_WIDTH, height, desktop_style->shadow);
         vga_graphics_fill(left, top, CONTEXT_WIDTH, height, TOOL_BORDER);
+        vga_graphics_fill(left + 1, top + 1, CONTEXT_WIDTH - 2, height - 2, TOOL_BG);
         for (unsigned int i = 0; i < menu_count(); ++i) {
             static const char *const actions[] = {"Copiar", "Recortar", "Renomear", "Criar atalho", "Enviar Lixeira"};
             static const char *const types[] = {"Pasta", "Texto .txt", "Fonte .asm"};
@@ -614,7 +619,7 @@ void browser_draw(unsigned int x, unsigned int y, unsigned int clip_y, unsigned 
                 browser.context_open == MENU_FILE ? actions[i] : actions[3];
             const unsigned int line = top + i * MENU_ROW;
             vga_graphics_fill(left + 1, line + 1, CONTEXT_WIDTH - 2, MENU_ROW - 2,
-                i == browser.menu_row ? TOOL_HILITE : TOOL_PANEL);
+                i == browser.menu_row ? TOOL_HILITE : TOOL_BG);
             tool_label(left + 14, line + 7, label, TOOL_TEXT);
         }
     }

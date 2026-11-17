@@ -21,9 +21,10 @@ enum file_icon_kind file_icon_kind(const char *name, int folder)
 
 unsigned int file_icon_color(enum file_icon_kind kind)
 {
-    static const unsigned int colors[] = {
+    const unsigned int colors[] = {
         [FILE_ICON_GENERIC] = TOOL_MUTED, [FILE_ICON_FOLDER] = TOOL_GOLD,
-        [FILE_ICON_ASM] = 0xceb3ff, [FILE_ICON_APP] = TOOL_BLUE, [FILE_ICON_TEXT] = TOOL_TEXT, [FILE_ICON_PKG] = TOOL_GREEN
+        [FILE_ICON_ASM] = desktop_style->purple, [FILE_ICON_APP] = TOOL_BLUE,
+        [FILE_ICON_TEXT] = TOOL_TEXT, [FILE_ICON_PKG] = TOOL_GREEN
     };
     return colors[kind];
 }
@@ -35,9 +36,11 @@ void file_icon_draw(enum file_icon_kind kind, unsigned int x, unsigned int y,
 #define PIXELS(a, b, w, h, ink) vga_graphics_fill(x + (a) * scale, y + (b) * scale, \
     (w) * scale, (h) * scale, (ink))
     if (kind == FILE_ICON_FOLDER) {
-        PIXELS(0, 3, 9, 4, color);
-        PIXELS(0, 7, 22, 14, 0xb98143);
-        PIXELS(1, 9, 20, 11, color);
+        PIXELS(1, 4, 9, 4, 0xac7431);
+        PIXELS(9, 6, 12, 3, 0xac7431);
+        PIXELS(0, 8, 22, 12, 0xc28d4a);
+        PIXELS(1, 9, 20, 10, 0xf1c57c);
+        PIXELS(1, 9, 20, 1, 0xffdf9f);
     } else if (kind == FILE_ICON_PKG) {
         PIXELS(1, 4, 20, 17, color);
         PIXELS(1, 8, 20, 2, background);

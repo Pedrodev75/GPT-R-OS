@@ -5,7 +5,6 @@
 enum { SETTINGS_WIDTH = 548, SETTINGS_HEIGHT = 238 };
 
 void settings_init(void);
-int settings_green_theme(void);
 int settings_clock_12h(void);
 int settings_click(unsigned int x, unsigned int y);
 int settings_key(unsigned int key);

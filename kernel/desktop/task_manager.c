@@ -138,6 +138,7 @@ void tasks_draw(unsigned int x, unsigned int y)
     }
     vga_graphics_fill(x, y, TASKS_WIDTH, TASKS_HEIGHT, TOOL_BG);
     vga_graphics_fill(x, y, TASKS_WIDTH, 60, TOOL_PANEL);
+    vga_graphics_fill(x, y + 59, TASKS_WIDTH, 1, TOOL_BORDER);
     vga_graphics_fill(x + 16, y + 16, 294, 27, TOOL_HILITE);
     tool_number(x + 25, y + 19, active, TOOL_GREEN);
     tool_label(x + 52, y + 19, "Processos ativos", TOOL_TEXT);
@@ -179,6 +180,7 @@ void tasks_draw(unsigned int x, unsigned int y)
     if (!open)
         tool_label(x + 28, y + TASK_TOP + 27, "Nenhum programa aberto", TOOL_MUTED);
     vga_graphics_fill(x, y + 279, TASKS_WIDTH, 54, TOOL_PANEL);
+    vga_graphics_fill(x, y + 279, TASKS_WIDTH, 1, TOOL_BORDER);
     tool_label(x + 17, y + 294, notice ? notice : "Selecione um programa", TOOL_MUTED);
     tool_button(x + 360, y + 288, 164, "Trazer", TOOL_BLUE, selected != 0);
     tool_button(x + 535, y + 288, 189, "Encerrar", TOOL_RED, can_end());

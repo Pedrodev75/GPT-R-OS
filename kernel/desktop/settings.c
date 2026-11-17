@@ -1,12 +1,13 @@
 #include "settings.h"
 
 #ifdef GPT_R_GRAPHICS
+#include "style.h"
 #include "tool_view.h"
 #include "../fs/fat16.h"
 
 static const unsigned char prefs_name[] = "DESKTOP.DAT";
 static struct {
-    unsigned char green_theme, clock_12h;
+    unsigned char dark_theme, clock_12h;
     const char *notice;
 } prefs;
 
@@ -25,7 +26,7 @@ static int config_folder(struct ata_disk *disk, struct fat16_volume *volume,
 
 void settings_init(void)
 {
-    prefs.green_theme = prefs.clock_12h = 0;
+    prefs.dark_theme = prefs.clock_12h = 0;
     prefs.notice = 0;
     struct ata_disk disk;
     struct fat16_volume volume;
@@ -37,18 +38,18 @@ void settings_init(void)
         file.size == sizeof(data) && fat16_read_range(&volume, &file, 0, data, sizeof(data)) &&
         data[0] == 'G' && data[1] == 'T' && data[2] == 'D' && data[3] == '1' &&
         data[4] <= 1 && data[5] <= 1) {
-        prefs.green_theme = data[4];
+        prefs.dark_theme = data[4];
         prefs.clock_12h = data[5];
     }
+    desktop_style_set(prefs.dark_theme);
 }
 
-int settings_green_theme(void) { return prefs.green_theme; }
 int settings_clock_12h(void) { return prefs.clock_12h; }
 
 static int toggle(int clock)
 {
     const unsigned char data[] = {
-        'G', 'T', 'D', '1', prefs.green_theme ^ !clock, prefs.clock_12h ^ clock
+        'G', 'T', 'D', '1', prefs.dark_theme ^ !clock, prefs.clock_12h ^ clock
     };
     struct ata_disk disk;
     struct fat16_volume volume;
@@ -59,8 +60,9 @@ static int toggle(int clock)
     const enum fat16_edit_result result = fat16_write_at(&volume, directory,
         prefs_name, sizeof(prefs_name) - 1, data, sizeof(data));
     if (result == FAT16_EDIT_OK || result == FAT16_EDIT_CLEANUP) {
-        prefs.green_theme = data[4];
+        prefs.dark_theme = data[4];
         prefs.clock_12h = data[5];
+        desktop_style_set(prefs.dark_theme);
         prefs.notice = "Preferencias salvas";
     }
     return 1;
@@ -83,10 +85,17 @@ int settings_key(unsigned int key)
 void settings_draw(unsigned int x, unsigned int y)
 {
     vga_graphics_fill(x, y, SETTINGS_WIDTH, SETTINGS_HEIGHT, TOOL_BG);
-    tool_label(x + 24, y + 39, "1  Tema do desktop", TOOL_TEXT);
-    tool_button(x + 324, y + 34, 198, prefs.green_theme ? "Verde" : "Azul", TOOL_BLUE, 1);
-    tool_label(x + 24, y + 106, "2  Relogio", TOOL_TEXT);
-    tool_button(x + 324, y + 101, 198, prefs.clock_12h ? "12 horas" : "24 horas", TOOL_BLUE, 1);
+    vga_graphics_fill(x + 16, y + 20, SETTINGS_WIDTH - 32, 61, TOOL_ROW);
+    vga_graphics_fill(x + 16, y + 87, SETTINGS_WIDTH - 32, 61, TOOL_ROW);
+    vga_graphics_fill(x + 24, y + 41, 25, 23, TOOL_PANEL);
+    tool_label(x + 31, y + 43, "1", TOOL_MUTED);
+    tool_label(x + 63, y + 41, "Tema do desktop", TOOL_TEXT);
+    tool_button(x + 324, y + 34, 198, prefs.dark_theme ? "Escuro" : "Claro", TOOL_BLUE, 1);
+    vga_graphics_fill(x + 24, y + 108, 25, 23, TOOL_PANEL);
+    tool_label(x + 31, y + 110, "2", TOOL_MUTED);
+    tool_label(x + 63, y + 108, "Relogio", TOOL_TEXT);
+    tool_button(x + 324, y + 101, 198, prefs.clock_12h ? "12 horas" : "24 horas", TOOL_TEXT, 1);
+    vga_graphics_fill(x + 16, y + 162, SETTINGS_WIDTH - 32, 1, TOOL_BORDER);
     if (prefs.notice)
         tool_label(x + 24, y + 181, prefs.notice, TOOL_MUTED);
 }

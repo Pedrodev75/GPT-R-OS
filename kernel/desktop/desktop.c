@@ -6,6 +6,7 @@
 #include "settings.h"
 #include "trash.h"
 #include "app_center.h"
+#include "style.h"
 #include "../drivers/timer.h"
 #include "../drivers/keyboard.h"
 #include "../drivers/mouse.h"
@@ -15,10 +16,10 @@
 
 enum {
     SCREEN_WIDTH = VGA_GRAPHICS_WIDTH, SCREEN_HEIGHT = VGA_GRAPHICS_HEIGHT,
-    CELL = VGA_OVERLAY_CELL_WIDTH, BAR_HEIGHT = 52, BAR_Y = SCREEN_HEIGHT - BAR_HEIGHT,
+    BAR_HEIGHT = 52, BAR_Y = SCREEN_HEIGHT - BAR_HEIGHT,
     MENU_X = 14, MENU_WIDTH = 300, MENU_HEIGHT = 364, MENU_Y = BAR_Y - MENU_HEIGHT - 8,
-    WORKSPACE = 0x101c30, PANEL = 0x142338, ACTIVE = 0x1c3850, BORDER = 0x364e6a,
-    SHADOW = 0x080e19, INK = 0xe7eef8, MUTED = 0x91a8c1, ACCENT = 0x61dcf5,
+    MENU_ITEM_X = MENU_X + 8, MENU_ITEM_Y = MENU_Y + 47,
+    MENU_ITEM_WIDTH = MENU_WIDTH - 16, MENU_ITEM_HEIGHT = 35, MENU_ITEM_STEP = 40,
     TAB_X = 181, TAB_WIDTH = 66, CLOCK_X = 882,
     NO_SHORTCUT = SHORTCUT_COUNT, SHORTCUT_DBL_TICKS = 35, SHORTCUT_TOP = 52
 };
@@ -29,7 +30,8 @@ enum window_id {
 };
 
 static const char *const builtin_names[FIRST_APP] = {
-    "Terminal", "Editor", "Arquivos", "Tarefas", "Configuracoes", "Lixeira", "Central Apps"
+    "Terminal", "Editor", "Explorador de Arquivos", "Gerenciador de Tarefas",
+    "Configuracoes", "Lixeira", "Central de Aplicativos"
 };
 static const char *const builtin_tabs[FIRST_APP] = {
     "Term", "Edit", "Arq", "Tar", "Conf", "Lix", "Apps"
@@ -60,32 +62,32 @@ static int clock_valid;
 
 static void text(unsigned int x, unsigned int y, const char *label, unsigned int color)
 {
-    for (; *label; ++label, x += CELL)
-        vga_graphics_overlay_glyph(x, y, (unsigned char)*label, color);
+    desktop_text(x, y, label, color);
 }
 
-static void terminal_icon(unsigned int x, unsigned int y, unsigned int color)
+static void terminal_icon(unsigned int x, unsigned int y, unsigned int color, unsigned int background)
 {
     vga_graphics_fill(x, y, 24, 17, color);
-    vga_graphics_fill(x + 2, y + 2, 20, 13, PANEL);
+    vga_graphics_fill(x + 2, y + 2, 20, 13, background);
     vga_graphics_fill(x + 5, y + 5, 4, 2, color);
     vga_graphics_fill(x + 8, y + 7, 3, 2, color);
     vga_graphics_fill(x + 5, y + 9, 4, 2, color);
     vga_graphics_fill(x + 13, y + 10, 6, 2, color);
 }
 
-static void editor_icon(unsigned int x, unsigned int y, unsigned int color)
+static void editor_icon(unsigned int x, unsigned int y, unsigned int color, unsigned int background)
 {
     vga_graphics_fill(x + 4, y, 16, 18, color);
-    vga_graphics_fill(x + 7, y + 3, 10, 2, PANEL);
-    vga_graphics_fill(x + 7, y + 7, 10, 2, PANEL);
-    vga_graphics_fill(x + 7, y + 11, 7, 2, PANEL);
+    vga_graphics_fill(x + 7, y + 3, 10, 2, background);
+    vga_graphics_fill(x + 7, y + 7, 10, 2, background);
+    vga_graphics_fill(x + 7, y + 11, 7, 2, background);
 }
 
-static void window_icon(enum window_id id, unsigned int x, unsigned int y, unsigned int color)
+static void window_icon(enum window_id id, unsigned int x, unsigned int y,
+    unsigned int color, unsigned int background)
 {
     if (id == EDITOR) {
-        editor_icon(x, y, color);
+        editor_icon(x, y, color, background);
     } else if (id == EXPLORER) {
         vga_graphics_fill(x + 1, y + 1, 10, 5, color);
         vga_graphics_fill(x + 1, y + 6, 23, 12, color);
@@ -104,34 +106,49 @@ static void window_icon(enum window_id id, unsigned int x, unsigned int y, unsig
         vga_graphics_fill(x + 6, y + 7, 12, 11, color);
     } else if (id == CENTER) {
         vga_graphics_fill(x + 3, y + 3, 18, 15, color);
-        vga_graphics_fill(x + 6, y + 7, 12, 2, PANEL);
-        vga_graphics_fill(x + 10, y + 10, 4, 6, PANEL);
+        vga_graphics_fill(x + 6, y + 7, 12, 2, background);
+        vga_graphics_fill(x + 10, y + 10, 4, 6, background);
     } else {
-        terminal_icon(x, y, color);
+        terminal_icon(x, y, color, background);
     }
 }
 
-static void logo(unsigned int x, unsigned int y)
+static void logo(unsigned int x, unsigned int y, unsigned int color)
 {
-    vga_graphics_fill(x, y, 20, 6, ACCENT);
-    vga_graphics_fill(x, y + 8, 6, 12, ACCENT);
-    vga_graphics_fill(x + 8, y + 8, 12, 6, ACCENT);
-    vga_graphics_fill(x + 14, y + 16, 6, 4, ACCENT);
+    vga_graphics_fill(x, y, 20, 4, color);
+    vga_graphics_fill(x, y + 6, 4, 14, color);
+    vga_graphics_fill(x + 6, y + 7, 14, 4, color);
+    vga_graphics_fill(x + 12, y + 13, 4, 4, color);
+    vga_graphics_fill(x + 16, y + 17, 4, 4, color);
 }
 
-static void desktop_background(void)
+static unsigned int mix(unsigned int a, unsigned int b, unsigned int weight)
 {
-    const int green = settings_green_theme();
-    vga_graphics_fill(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, green ? 0x112a27 : WORKSPACE);
-    /* Stepped bands form a subdued, lower-right wallpaper. */
-    for (unsigned int band = 0; band < 7; ++band) {
-        const unsigned int x = 638 + band * 43;
-        const unsigned int y = 345 + band * 41;
-        vga_graphics_fill(x, y, SCREEN_WIDTH - x, BAR_Y - y,
-            (green ? 0x173633 : 0x15253a) + band * (green ? 0x010302 : 0x010203));
+    const unsigned int inverse = 256 - weight;
+    const unsigned int rb = (((a & 0xff00ff) * inverse + (b & 0xff00ff) * weight) >> 8) & 0xff00ff;
+    const unsigned int g = (((a & 0xff00) * inverse + (b & 0xff00) * weight) >> 8) & 0xff00;
+    return rb | g;
+}
+
+static void desktop_background(unsigned int top, unsigned int height)
+{
+    const struct desktop_style *s = desktop_style;
+    const unsigned int end = top + height < BAR_Y ? top + height : BAR_Y;
+    for (unsigned int y = top; y < end; ++y) {
+        const unsigned int color = mix(s->wallpaper_top, s->wallpaper_bottom, y * 256 / BAR_Y);
+        vga_graphics_fill(0, y, SCREEN_WIDTH, 1, color);
+        const unsigned int edge = 420 + (BAR_Y - y) * (BAR_Y - y) / 700;
+        if (edge < SCREEN_WIDTH) {
+            const unsigned int band = 72 + y / 6;
+            vga_graphics_fill(edge, y, SCREEN_WIDTH - edge, 1,
+                mix(color, s->wallpaper_ribbon, 65));
+            if (edge + band < SCREEN_WIDTH)
+                vga_graphics_fill(edge + band, y, SCREEN_WIDTH - edge - band, 1,
+                    mix(color, s->wallpaper_ribbon, 100));
+        }
     }
-    logo(23, 16);
-    text(55, 15, "GPT-R OS", INK);
+    logo(24, 15, s->wallpaper_ink);
+    text(55, 15, "GPT-R OS", s->wallpaper_ink);
     shortcuts_draw(selected_shortcut);
 }
 
@@ -141,21 +158,28 @@ static void draw_window(enum window_id id, int focused, const unsigned char *nam
     const unsigned int x = window->x, y = window->y;
     const unsigned int width = window->width + 2 * DESKTOP_FRAME;
     const unsigned int height = window->height + DESKTOP_TITLE_HEIGHT + DESKTOP_FRAME;
-    vga_graphics_fill(x + 7, y + 8, width, height, SHADOW);
-    vga_graphics_fill(x, y, width, height, focused ? ACCENT : BORDER);
-    vga_graphics_fill(x + 1, y + 1, width - 2, height - 2, PANEL);
-    vga_graphics_fill(x + 2, y + 2, width - 4, DESKTOP_TITLE_HEIGHT - 3,
-        focused ? ACTIVE : PANEL);
-    window_icon(id, x + 12, y + 9, focused ? ACCENT : MUTED);
-    text(x + 46, y + 8, window->title, focused ? INK : MUTED);
+    const struct desktop_style *s = desktop_style;
+    const unsigned int title = focused ? s->surface : s->panel;
+    const unsigned int ink = focused ? s->text : s->muted;
+    vga_graphics_fill(x + 4, y + 5, width, height, s->shadow);
+    vga_graphics_fill(x, y, width, height, s->border);
+    vga_graphics_fill(x + 1, y + 1, width - 2, height - 2, s->surface);
+    vga_graphics_fill(x + 1, y + 1, width - 2, DESKTOP_TITLE_HEIGHT - 2, title);
+    vga_graphics_fill(x + 1, y + DESKTOP_TITLE_HEIGHT - 1, width - 2, 1, s->border);
+    if (focused)
+        vga_graphics_fill(x, y, width, 1, s->accent);
+    window_icon(id, x + 12, y + 9, focused ? s->accent : s->muted, title);
+    desktop_text_fit(x + 46, y + 8, window->title, ink, width - 126);
     if (name) {
-        text(x + 151, y + 8, "/", MUTED);
-        text(x + 181, y + 8, (const char *)name, INK);
+        const unsigned int label = 46 + desktop_text_width(window->title);
+        text(x + label + 12, y + 8, "/", s->muted);
+        desktop_text_fit(x + label + 26, y + 8, (const char *)name, ink, width - label - 106);
     }
-    vga_graphics_fill(x + width - 75, y + 7, 30, 23, PANEL);
-    vga_graphics_fill(x + width - 65, y + 22, 10, 2, focused ? INK : MUTED);
-    vga_graphics_fill(x + width - 39, y + 7, 30, 23, PANEL);
-    text(x + width - 32, y + 8, "x", focused ? INK : MUTED);
+    vga_graphics_fill(x + width - 66, y + 18, 12, 2, ink);
+    for (unsigned int i = 0; i < 10; ++i) {
+        vga_graphics_fill(x + width - 29 + i, y + 13 + i, 2, 1, ink);
+        vga_graphics_fill(x + width - 20 - i, y + 13 + i, 2, 1, ink);
+    }
 }
 
 static void draw_clock(void)
@@ -174,9 +198,10 @@ static void draw_clock(void)
         label[3] = '0' + clock_minute / 10;
         label[4] = '0' + clock_minute % 10;
     }
-    const unsigned int width = (label[5] ? 8 : 5) * CELL;
-    vga_graphics_fill(CLOCK_X, BAR_Y + 7, SCREEN_WIDTH - CLOCK_X - 4, 38, WORKSPACE);
-    text(CLOCK_X + (SCREEN_WIDTH - CLOCK_X - 4 - width) / 2, BAR_Y + 15, label, INK);
+    const unsigned int width = desktop_text_width(label);
+    vga_graphics_fill(CLOCK_X, BAR_Y + 7, SCREEN_WIDTH - CLOCK_X - 4, 38, desktop_style->bar);
+    vga_graphics_fill(CLOCK_X, BAR_Y + 10, 1, 32, desktop_style->border);
+    text(SCREEN_WIDTH - 24 - width, BAR_Y + 15, label, desktop_style->text);
 }
 
 static unsigned int tab_width(void)
@@ -190,23 +215,28 @@ static unsigned int tab_width(void)
 static void draw_taskbar(void)
 {
     const unsigned int top = BAR_Y + 7;
-    vga_graphics_fill(0, BAR_Y, SCREEN_WIDTH, BAR_HEIGHT, PANEL);
-    vga_graphics_fill(0, BAR_Y, SCREEN_WIDTH, 1, BORDER);
-    vga_graphics_fill(14, top, 158, 38, menu_open ? ACTIVE : WORKSPACE);
-    logo(26, top + 9);
-    text(55, top + 8, "F1 Menu", INK);
+    const struct desktop_style *s = desktop_style;
+    vga_graphics_fill(0, BAR_Y, SCREEN_WIDTH, BAR_HEIGHT, s->bar);
+    vga_graphics_fill(0, BAR_Y, SCREEN_WIDTH, 1, s->border);
+    vga_graphics_fill(14, top, 158, 38, menu_open ? s->selection : s->panel);
+    logo(26, top + 9, s->accent);
+    text(57, top + 8, "Iniciar", s->text);
+    vga_graphics_fill(131, top + 8, 1, 22, s->border);
+    text(141, top + 8, "F1", s->muted);
     const unsigned int width = tab_width();
     unsigned int left = TAB_X;
     for (unsigned int id = 0; id < NO_WINDOW; ++id) {
         if (!windows[id].open)
             continue;
         const int focused = focus == id && !menu_open;
-        vga_graphics_fill(left, top, width, 38, focused ? ACTIVE : WORKSPACE);
-        const char *label = id < FIRST_APP ? builtin_tabs[id] : windows[id].title;
-        for (unsigned int i = 0; (i + 1) * CELL < width && label[i]; ++i)
-            vga_graphics_overlay_glyph(left + 1 + i * CELL, top + 8, label[i], INK);
         if (focused)
-            vga_graphics_fill(left, top + 35, width, 3, ACCENT);
+            vga_graphics_fill(left, top, width, 38, s->selection);
+        const char *label = id < FIRST_APP ? builtin_tabs[id] : windows[id].title;
+        const unsigned int label_width = desktop_text_width(label);
+        desktop_text_fit(left + (label_width < width - 12 ? (width - label_width) / 2 : 6),
+            top + 8, label, windows[id].minimized ? s->muted : s->text, width - 12);
+        vga_graphics_fill(left + (width - 22) / 2, top + 34, 22, 2,
+            focused ? s->accent : windows[id].minimized ? s->border : s->muted);
         left += width + 4;
     }
     draw_clock();
@@ -214,26 +244,34 @@ static void draw_taskbar(void)
 
 static void draw_menu_items(enum window_id choice)
 {
+    const struct desktop_style *s = desktop_style;
     for (unsigned int item = 0; item < FIRST_APP; ++item) {
-        const unsigned int y = MENU_Y + 47 + item * 40;
+        const unsigned int y = MENU_ITEM_Y + item * MENU_ITEM_STEP;
         const int selected = item == (unsigned int)choice;
-        vga_graphics_fill(MENU_X + 8, y, MENU_WIDTH - 16, 35,
-            selected ? ACTIVE : PANEL);
+        const unsigned int tile = selected ? s->surface : s->panel;
+        vga_graphics_fill(MENU_ITEM_X, y, MENU_ITEM_WIDTH, MENU_ITEM_HEIGHT,
+            selected ? s->selection : s->surface);
         if (selected)
-            vga_graphics_fill(MENU_X + 8, y + 4, 3, 27, ACCENT);
-        window_icon(item, MENU_X + 22, y + 9, selected ? ACCENT : MUTED);
-        text(MENU_X + 60, y + 6, builtin_names[item], INK);
+            vga_graphics_fill(MENU_ITEM_X, y + 6, 3, 23, s->accent);
+        vga_graphics_fill(MENU_X + 17, y + 3, 34, 29, tile);
+        window_icon(item, MENU_X + 22, y + 9, selected ? s->accent : s->muted, tile);
+        text(MENU_X + 64, y + 7, builtin_names[item], s->text);
     }
 }
 
 static void draw_menu(enum window_id choice)
 {
-    vga_graphics_fill(MENU_X + 6, MENU_Y + 6, MENU_WIDTH, MENU_HEIGHT, SHADOW);
-    vga_graphics_fill(MENU_X, MENU_Y, MENU_WIDTH, MENU_HEIGHT, BORDER);
-    vga_graphics_fill(MENU_X + 1, MENU_Y + 1, MENU_WIDTH - 2, MENU_HEIGHT - 2, PANEL);
-    text(MENU_X + 15, MENU_Y + 14, "Aplicativos", ACCENT);
+    const struct desktop_style *s = desktop_style;
+    vga_graphics_fill(MENU_X + 4, MENU_Y + 5, MENU_WIDTH, MENU_HEIGHT, s->shadow);
+    vga_graphics_fill(MENU_X, MENU_Y, MENU_WIDTH, MENU_HEIGHT, s->border);
+    vga_graphics_fill(MENU_X + 1, MENU_Y + 1, MENU_WIDTH - 2, MENU_HEIGHT - 2, s->surface);
+    vga_graphics_fill(MENU_X + 1, MENU_Y + 1, MENU_WIDTH - 2, 37, s->panel);
+    logo(MENU_X + 17, MENU_Y + 9, s->accent);
+    text(MENU_X + 50, MENU_Y + 9, "Aplicativos", s->text);
+    vga_graphics_fill(MENU_X + 1, MENU_Y + 38, MENU_WIDTH - 2, 1, s->border);
     draw_menu_items(choice);
-    text(MENU_X + 16, MENU_Y + 333, "Setas / Enter", MUTED);
+    vga_graphics_fill(MENU_X + 1, MENU_Y + 325, MENU_WIDTH - 2, 1, s->border);
+    text(MENU_X + 17, MENU_Y + 333, "Setas / Enter", s->muted);
 }
 
 static int visible(enum window_id id)
@@ -318,7 +356,7 @@ static void compose_region(struct region damage)
         }
     }
     if (!covered)
-        desktop_background();
+        desktop_background(damage.y, damage.height);
     for (unsigned int i = first; i < NO_WINDOW; ++i)
         paint_app(window_order[i], damage);
     if (intersects(damage, (struct region){0, BAR_Y, SCREEN_WIDTH, BAR_HEIGHT}))
@@ -882,7 +920,8 @@ static void click(unsigned int *row)
     }
     if (menu_open) {
         for (unsigned int item = 0; item < FIRST_APP; ++item) {
-            if (hit(x, y, MENU_X + 8, MENU_Y + 47 + item * 40, MENU_WIDTH - 16, 35)) {
+            if (hit(x, y, MENU_ITEM_X, MENU_ITEM_Y + item * MENU_ITEM_STEP,
+                MENU_ITEM_WIDTH, MENU_ITEM_HEIGHT)) {
                 launch(item, row);
                 return;
             }
