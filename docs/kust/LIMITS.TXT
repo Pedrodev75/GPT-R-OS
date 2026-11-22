@@ -18,5 +18,4 @@ externas ou acesso a ponteiros.
 
 Nomes de arquivos seguem FAT16 8.3. Kust gera
 GTRA v1.1, que requer NX. O Editor abre arquivos
-de ate 4 KiB. Fontes maiores podem ser copiadas
-para uma imagem FAT16 antes de iniciar o sistema.
+de ate 32 KiB, o mesmo limite de fonte do Kust.

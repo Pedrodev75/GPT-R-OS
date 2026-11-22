@@ -70,6 +70,7 @@ void app_complete_read(unsigned int slot, const unsigned char *bytes, unsigned i
 unsigned int app_drain_output(unsigned int slot, unsigned char *bytes, unsigned int capacity);
 void app_cancel(unsigned int slot);
 #ifdef GPT_R_GRAPHICS
+void app_gui_theme_changed(void);
 void app_deliver_click(unsigned int slot, unsigned int x, unsigned int y);
 #endif
 int app_take_result(unsigned int slot, struct app_result *result);

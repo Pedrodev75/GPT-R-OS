@@ -637,7 +637,7 @@ void desktop_open_package(unsigned int directory, const struct fat16_file *file)
 
 static void hide_window(enum window_id id, int close)
 {
-    if (close && id == EDITOR && !shell_editor_key(KEY_ESCAPE)) {
+    if (close && id == EDITOR && !shell_editor_close()) {
         vga_graphics_begin_frame();
         shell_editor_draw(windows[EDITOR].x + DESKTOP_FRAME,
             windows[EDITOR].y + DESKTOP_TITLE_HEIGHT, 0);

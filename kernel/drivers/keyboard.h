@@ -21,7 +21,9 @@ enum {
     KEY_PASTE,
     KEY_UNDO,
     KEY_REDO,
-    KEY_BACKTAB
+    KEY_BACKTAB,
+    KEY_FIND,
+    KEY_FIND_NEXT
 };
 
 struct keyboard_state {

@@ -2,6 +2,7 @@
 
 #ifdef GPT_R_GRAPHICS
 #include "style.h"
+#include "../apps/app.h"
 #include "tool_view.h"
 #include "../fs/fat16.h"
 
@@ -63,6 +64,8 @@ static int toggle(int clock)
         prefs.dark_theme = data[4];
         prefs.clock_12h = data[5];
         desktop_style_set(prefs.dark_theme);
+        if (!clock)
+            app_gui_theme_changed();
         prefs.notice = "Preferencias salvas";
     }
     return 1;

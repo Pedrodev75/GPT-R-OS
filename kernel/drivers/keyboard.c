@@ -52,7 +52,7 @@ static int scan_extended;
 static unsigned int suppressed_shortcuts;
 
 enum scan_action {
-    QUEUE_SCAN, DROP_SCAN, INTERRUPT_APP, SAVE_EDITOR, CUT_FILE, PASTE_FILE, UNDO_EDITOR, REDO_EDITOR
+    QUEUE_SCAN, DROP_SCAN, INTERRUPT_APP, SAVE_EDITOR, CUT_FILE, PASTE_FILE, UNDO_EDITOR, REDO_EDITOR, FIND_EDITOR
 };
 
 static enum scan_action scan_shortcut(unsigned char byte)
@@ -91,6 +91,7 @@ static enum scan_action scan_shortcut(unsigned char byte)
     case 0x2f: action = PASTE_FILE; break;     /* V */
     case 0x2c: action = UNDO_EDITOR; break;    /* Z */
     case 0x15: action = REDO_EDITOR; break;    /* Y */
+    case 0x21: action = FIND_EDITOR; break;    /* F */
     default: return QUEUE_SCAN;
     }
     const unsigned int shortcut = 1u << (action - INTERRUPT_APP);
@@ -122,10 +123,11 @@ static enum scan_action receive_byte(unsigned char status)
     }
 #endif
     if (next != tail &&
-        (action == QUEUE_SCAN || (action >= SAVE_EDITOR && action <= REDO_EDITOR))) {
+        (action == QUEUE_SCAN || (action >= SAVE_EDITOR && action <= FIND_EDITOR))) {
         queue[head] = action == SAVE_EDITOR ? KEY_SAVE :
             action == CUT_FILE ? KEY_CUT : action == PASTE_FILE ? KEY_PASTE :
-            action == UNDO_EDITOR ? KEY_UNDO : action == REDO_EDITOR ? KEY_REDO : byte;
+            action == UNDO_EDITOR ? KEY_UNDO : action == REDO_EDITOR ? KEY_REDO :
+            action == FIND_EDITOR ? KEY_FIND : byte;
         head = next;
     }
     return action;
@@ -194,7 +196,7 @@ unsigned int keyboard_poll(struct keyboard_state *keyboard)
         const unsigned int key = queue[tail];
         tail = (tail + 1) & QUEUE_MASK;
         if (key == KEY_SAVE || key == KEY_INTERRUPT || key == KEY_CUT || key == KEY_PASTE ||
-            key == KEY_UNDO || key == KEY_REDO) {
+            key == KEY_UNDO || key == KEY_REDO || key == KEY_FIND) {
             keyboard->extended = 0;
             keyboard->pause_bytes = 0;
             keyboard->accent = 0;
@@ -229,6 +231,8 @@ unsigned int keyboard_poll(struct keyboard_state *keyboard)
         }
         if (key == 0x3b)
             return KEY_F1;
+        if (key == 0x3d)
+            return KEY_FIND_NEXT;
         if (key == 0x3c)
             return KEY_SWITCH_WINDOW;
         if (key == 1) {

@@ -1,6 +1,12 @@
-# GPT-R OS v0.7.3 — Interface Rework
+# GPT-R OS v0.7.3P01 — Interface Rework
 
 Sistema operacional experimental x86-64 escrito em C e Assembly, com bootloader BIOS próprio, desktop gráfico em 1024×768 e compilador Kust nativo. A imagem de referência roda no QEMU e usa FAT16 para arquivos, aplicativos e preferências.
+
+## Patch 01
+
+- O Editor abre e salva arquivos UTF-8 de até **32 KiB**, o mesmo limite de fonte do compilador Kust. Arquivos `.KST` têm realce para palavras reservadas, tipos, números, strings e comentários.
+- **Ctrl+F** abre a busca. **Enter** localiza o trecho e **F3** avança para a próxima ocorrência, voltando ao início ao chegar ao fim do arquivo.
+- A Calculadora e o Jogo da Velha acompanham o tema claro ou escuro, inclusive com a janela aberta. A troca preserva o valor no visor e a partida.
 
 ## Novidades da v0.7.3
 
@@ -13,7 +19,7 @@ A atualização é visual. Mantém a compatibilidade com Kust 0.1, SYS64, GTRA v
 
 ## Rodar no QEMU
 
-Abra o PowerShell na pasta que contém `gpt-r-build.img`. A imagem de referência inclui o bootloader, o kernel, os aplicativos de exemplo e o Kust instalado no FAT16. Ajuste o caminho do QEMU conforme sua instalação. Depois do boot, digite `version` no Terminal para ver `GPT-R OS v0.7.3 - Interface Rework`.
+Abra o PowerShell na pasta que contém `gpt-r-build.img`. A imagem de referência inclui o bootloader, o kernel, os aplicativos de exemplo e o Kust instalado no FAT16. Ajuste o caminho do QEMU conforme sua instalação. Depois do boot, digite `version` no Terminal para ver `GPT-R OS v0.7.3P01 - Interface Rework`.
 
 ```powershell
 & "C:\Program Files\qemu\qemu-system-x86_64.exe" -m 128 `
@@ -57,7 +63,7 @@ func main() {
 | `kust docs [CAPITULO [PAG]]` | Mostra o índice ou uma página de um capítulo. Experimente `kust docs START`. |
 | `kust docs --all CAPITULO \| cat` | Mostra um capítulo inteiro no Terminal. |
 
-Kust tem `i32`, `bool`, constantes, variáveis mutáveis e imutáveis, operadores aritméticos e lógicos, condicionais, laços, funções e strings literais UTF-8. As APIs cobrem Terminal, encerramento do aplicativo, operações básicas de arquivo, um buffer de memória e desenho e cliques no desktop. O compilador lê fontes de até 32 KiB. O Editor aceita arquivos de até 4 KiB.
+Kust tem `i32`, `bool`, constantes, variáveis mutáveis e imutáveis, operadores aritméticos e lógicos, condicionais, laços, funções e strings literais UTF-8. As APIs cobrem Terminal, encerramento do aplicativo, operações básicas de arquivo, um buffer de memória e desenho e cliques no desktop. O compilador e o Editor aceitam fontes de até 32 KiB.
 
 Abra o manual e os exemplos pelo Explorador em `/SYS64/DOCS/KUST`. Os exemplos são `HELLO.KST`, `VARIABLE.KST`, `MATH.KST`, `FLOW.KST`, `FUNCS.KST`, `FILES.KST`, `MEMORY.KST` e `GRAPHIC.KST`. Para testar o exemplo gráfico, execute o `.APP` diretamente e clique no quadro. Para editar um exemplo, copie-o para uma pasta gravável. [Referência da linguagem](docs/kust-language.md) · [Manual offline](docs/kust/README.TXT)
 
@@ -134,7 +140,7 @@ Digite no prompt `>` e pressione **Enter**. Use **↑** e **↓** para navegar p
 | `help` | Mostra os nomes dos comandos em duas colunas. |
 | `man <comando>` | Mostra a sintaxe e a descrição de um comando. |
 | `clear` | Limpa o terminal e preserva o cabeçalho. |
-| `version` | Mostra `GPT-R OS v0.7.3 - Interface Rework`. |
+| `version` | Mostra `GPT-R OS v0.7.3P01 - Interface Rework`. |
 | `echo [texto]` | Escreve texto na saída do Terminal ou de um pipe. |
 | `uptime` | Mostra os segundos desde o boot. |
 | `mem` | Mostra o mapa E820, a RAM utilizável, a RAM mapeada para o alocador e as páginas livres. |
@@ -215,7 +221,7 @@ run feito11.APP
 
 O programa imprime a mensagem na janela `feito11.APP` e sai com código 0. O assembler v1.1 suporta `.text`, `.data`, `.bss`, `resb` e referências RIP-relativas, com até 64 KiB de fonte e 1.024 rótulos. A imagem v1.1 soma até 64 KiB entre código, dados e BSS e requer NX. [Formato legado e ABI de aplicativos](docs/app-format.md) · [GTRA v1.1 e assembler](docs/gtra-v1.1.md) · [Serviço de montagem](docs/assembly-service.md)
 
-O Editor aceita texto UTF-8 de até 4 KiB. **Enter** mantém a indentação, **Tab** avança até a próxima coluna múltipla de quatro e **Shift+Tab** remove um nível inicial de indentação. **Ctrl+Z** desfaz e **Ctrl+Y** refaz até 16 edições. Arquivos `.asm` têm cores para instruções, rótulos e comentários.
+O Editor aceita texto UTF-8 de até 32 KiB. **Enter** mantém a indentação, **Tab** avança até a próxima coluna múltipla de quatro e **Shift+Tab** remove um nível inicial de indentação. **Ctrl+Z** e **Ctrl+Y** percorrem até 16 edições dentro do limite de 32 KiB de bytes alterados no histórico. Arquivos `.asm` têm cores para instruções, rótulos e comentários. [Controles do Editor](docs/desktop-controls.md#editor)
 
 Ao salvar, o Editor confere se o arquivo mudou no disco. Um salvamento sem edições preserva os bytes originais. Após editar, as quebras de linha são gravadas em LF. Se houver alterações pendentes ao apertar **Esc**, o Editor oferece salvar, descartar ou continuar.
 

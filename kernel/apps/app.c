@@ -2,6 +2,7 @@
 #include "app_files.h"
 #include "assembler.h"
 #include "../desktop/app_canvas.h"
+#include "../desktop/style.h"
 #include "../memory/pages.h"
 #include "../drivers/timer.h"
 
@@ -73,6 +74,9 @@ struct process {
     unsigned long long read_address;
     int (*output)(void *, const unsigned char *, unsigned int);
     int headless;
+#ifdef GPT_R_GRAPHICS
+    unsigned int gui_theme_seen; /* Zero until the app requests theme events. */
+#endif
     void *context;
     struct app_result result;
 };
@@ -695,8 +699,16 @@ static void app_gui_syscall(struct app_frame *frame, unsigned long long number)
     case APP_GUI_PRESENT:
         frame->rax = app_canvas_present(slot);
         break;
+    case APP_GUI_THEME:
+        frame->rax = desktop_style->dark;
+        running->gui_theme_seen = 1 + desktop_style->dark;
+        break;
     case APP_GUI_WAIT:
         if (app_canvas_visible(slot)) {
+            if (running->gui_theme_seen && running->gui_theme_seen != 1u + desktop_style->dark) {
+                frame->rax = APP_GUI_EVENT_THEME;
+                break;
+            }
             const unsigned long long click = app_canvas_poll(slot);
             if (click) {
                 frame->rax = click;
@@ -707,6 +719,18 @@ static void app_gui_syscall(struct app_frame *frame, unsigned long long number)
             app_leave();
         }
         break;
+    }
+}
+
+void app_gui_theme_changed(void)
+{
+    for (unsigned int slot = 0; slot < APP_PROCESS_LIMIT; ++slot) {
+        struct process *process = &processes[slot];
+        if (process->state == WAITING_CLICK && process->gui_theme_seen &&
+            process->gui_theme_seen != 1u + desktop_style->dark) {
+            process->frame.rax = APP_GUI_EVENT_THEME;
+            process->state = READY;
+        }
     }
 }
 

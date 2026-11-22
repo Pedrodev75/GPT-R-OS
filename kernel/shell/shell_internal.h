@@ -99,6 +99,7 @@ void shell_editor_moved(unsigned int from, const unsigned char *old_name,
 int shell_editor_has_file(unsigned int directory, const unsigned char *name);
 void shell_editor_draw(unsigned int x, unsigned int y, int full);
 int shell_editor_key(unsigned int key);
+int shell_editor_close(void);
 void shell_assemble(unsigned int *row, const unsigned char *argument);
 void shell_appinfo(unsigned int *row, const unsigned char *argument);
 void shell_cat(unsigned int *row, const unsigned char *argument);

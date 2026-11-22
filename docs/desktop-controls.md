@@ -51,6 +51,23 @@ normal usa os dados já gerados. As duas fontes seguem a SIL OFL 1.1.
 [Licença da Inter](../kernel/desktop/Inter-OFL.txt) ·
 [Licença da IBM Plex Mono](../kernel/drivers/Console-Font-OFL.txt)
 
+## Editor
+
+O Editor abre e salva arquivos UTF-8 de até 32 KiB. Em arquivos `.KST`,
+realça palavras reservadas, tipos, números, strings e comentários, inclusive
+comentários de bloco que atravessam várias linhas.
+
+Pressione **Ctrl+F**, digite um trecho e pressione **Enter** para procurar.
+**F3** encontra a próxima ocorrência e volta ao início ao chegar ao fim do
+arquivo. A busca distingue maiúsculas de minúsculas. **Esc** fecha o campo
+de busca. **Ctrl+Z** e **Ctrl+Y** percorrem até 16 edições, dentro do limite
+de 32 KiB de bytes alterados no histórico.
+
+## Calculadora e Jogo da Velha
+
+A Calculadora e o Jogo da Velha redesenham seu conteúdo ao trocar de tema
+em Configurações, preservando a operação ou a partida em andamento.
+
 ## Lixeira
 
 No Explorador, selecione um arquivo e pressione `Delete` ou escolha

@@ -9,6 +9,18 @@
 .equ GUI_TEXT, 6
 .equ GUI_PRESENT, 7
 .equ GUI_WAIT, 8
+.equ GUI_THEME, 16
+
+.equ FIELD, 0
+.equ DISPLAY, 4
+.equ DIVIDER, 8
+.equ VALUE, 12
+.equ OPERATOR, 16
+.equ NUMBER_KEY, 20
+.equ OP_KEY, 24
+.equ CLEAR_KEY, 28
+.equ EQUAL_KEY, 32
+.equ KEY_TEXT, 36
 .equ MAX_VALUE, 999999999
 .equ KEY_X, 214
 .equ KEY_Y, 18
@@ -31,6 +43,8 @@ _start:
     int 0x80
     test rax, rax
     js .leave
+    bt rax, 33
+    jc .render
     mov r11d, eax
     movzx eax, ax
     sub eax, KEY_X
@@ -158,20 +172,27 @@ calculate:
     ret
 
 paint:
-    mov edi, 0xf4f3e9
+    mov eax, GUI_THEME
+    int 0x80
+    lea rbp, [rip + light_palette]
+    cmp eax, 1
+    jne .palette_ready
+    lea rbp, [rip + dark_palette]
+.palette_ready:
+    mov edi, [rbp + FIELD]
     mov eax, GUI_BEGIN
     int 0x80
     mov edi, 0
     mov esi, 0
     mov edx, 201
     mov ecx, 264
-    mov r8d, 0x254b59
+    mov r8d, [rbp + DISPLAY]
     call rectangle
     mov edi, 16
     mov esi, 148
     mov edx, 169
     mov ecx, 2
-    mov r8d, 0x638a8a
+    mov r8d, [rbp + DIVIDER]
     call rectangle
 
     # Write decimal digits backwards into the app's own stack.
@@ -219,7 +240,7 @@ paint:
     mov ecx, 7
     mov edi, 18
     mov esi, 83
-    mov r8d, 0xfaf7ea
+    mov r8d, [rbp + VALUE]
     call label
     pop rcx
     pop rdx
@@ -231,7 +252,7 @@ paint:
     shl eax, 4
     sub edi, eax
     mov esi, 112
-    mov r8d, 0xfaf7ea
+    mov r8d, [rbp + VALUE]
     call label
     test r14b, r14b
     je .buttons
@@ -240,7 +261,7 @@ paint:
     mov edi, 32
     mov esi, 24
     mov ecx, 1
-    mov r8d, 0x91d3bd
+    mov r8d, [rbp + OPERATOR]
     call label
 
 .buttons:
@@ -258,20 +279,20 @@ paint:
     mov esi, r9d
     mov edx, KEY_W
     mov ecx, KEY_H
-    mov r8d, 0x45606c
+    mov r8d, [rbp + NUMBER_KEY]
     mov eax, r10d
     and eax, 3
     cmp eax, 3
     jne .check_clear
-    mov r8d, 0x366e70
+    mov r8d, [rbp + OP_KEY]
 .check_clear:
     cmp r10d, 12
     jne .check_equal
-    mov r8d, 0x895953
+    mov r8d, [rbp + CLEAR_KEY]
 .check_equal:
     cmp r10d, 14
     jne .background
-    mov r8d, 0x176854
+    mov r8d, [rbp + EQUAL_KEY]
 .background:
     call rectangle
     lea edi, [r11 + 17]
@@ -279,7 +300,7 @@ paint:
     lea rdx, [rip + keys]
     add rdx, r10
     mov ecx, 1
-    mov r8d, 0xe5f2fa
+    mov r8d, [rbp + KEY_TEXT]
     call label
     inc r10d
     cmp r10d, 16
@@ -306,4 +327,10 @@ zero_error_end:
 size_error:
     .ascii "Fora do limite"
 size_error_end:
+.balign 4
+light_palette:
+    .long 0xf4f3e9, 0x254b59, 0x638a8a, 0xfaf7ea, 0x91d3bd, 0x45606c, 0x366e70, 0x895953, 0x176854, 0xe5f2fa
+dark_palette:
+    .long 0x16222b, 0x25354b, 0x516579, 0xecf8fd, 0x8ee1c2, 0x304250, 0x36566a, 0x704952, 0x176854, 0xecf8fd
+
 .section .note.GNU-stack,"",@progbits

@@ -60,7 +60,7 @@ appinfo feito.APP
 run feito.APP
 ```
 
-No editor, use **Ctrl+S** para salvar e **Esc** para fechar o editor. Se houver alterações pendentes, o editor oferece salvar, descartar ou continuar editando. Ele abre arquivos UTF-8 de até 4 KiB e salva as quebras de linha em LF.
+No editor, use **Ctrl+S** para salvar e **Esc** para fechar o editor. Se houver alterações pendentes, o editor oferece salvar, descartar ou continuar editando. Ele abre arquivos UTF-8 de até 32 KiB e grava as quebras de linha em LF quando o texto é alterado.
 
 Com o fonte de exemplo, o programa imprime `Ola do GPT-R OS!` e sai com código 0. Para conservar o arquivo montado após fechar o QEMU, use uma cópia do HD com gravação persistente.
 
@@ -142,7 +142,8 @@ Use cores RGB de 24 bits no formato `0xRRGGBB`.
 | 5 | Desenhar um retângulo preenchido | `RDI` x, `RSI` y, `RDX` largura, `RCX` altura, `R8` cor |
 | 6 | Desenhar texto ASCII | `RDI` x, `RSI` y, `RDX` ponteiro, `RCX` número de bytes, `R8` cor |
 | 7 | Apresentar o quadro | Sem argumentos |
-| 8 | Esperar clique esquerdo | Sem argumentos |
+| 8 | Esperar clique esquerdo ou mudança de tema quando habilitada | Sem argumentos |
+| 16 | Consultar o tema e habilitar eventos de tema | Sem argumentos |
 
 As chamadas 4 a 7 retornam 0 quando bem-sucedidas ou −1 quando o pedido é
 inválido. Desenhe todos os elementos entre 4 e 7. O quadro anterior continua
@@ -156,6 +157,13 @@ fica bloqueado enquanto não houver evento e o kernel pode executar outros
 programas. O evento tem x nos bits 0–15, y nos bits 16–31 e o bit 32 ligado.
 O retorno é −1 antes do primeiro quadro. A janela recebe cliques na área de
 desenho enquanto está em foco. O sistema conserva até sete cliques pendentes.
+
+A chamada 16 retorna 0 para o tema claro, 1 para o escuro ou −1 quando a
+consulta está indisponível. Depois da primeira consulta válida, a chamada 8
+também pode retornar `0x200000000`, com o bit 33 ligado, para sinalizar uma
+mudança de tema. Consulte 16 novamente e apresente um novo quadro com a
+paleta correspondente. Aplicativos que usam apenas a chamada 8 continuam
+recebendo os retornos de clique de sempre.
 
 O fonte [CALC.S](../apps/CALC.S) mostra como implementar botões, ler as
 coordenadas de um clique e redesenhar um visor. Na imagem, abra
