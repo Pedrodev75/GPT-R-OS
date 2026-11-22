@@ -409,10 +409,11 @@ static void service_clock(void)
     present_scene();
 }
 
-static void service_tools(void)
+static void service_tools(int wait)
 {
     service_clock();
-    if (visible(EXPLORER) && browser_busy() && browser_step())
+    if ((visible(EXPLORER) || browser_job_active()) &&
+        (wait || !browser_job_active()) && browser_busy() && browser_step() && visible(EXPLORER))
         repaint_client(EXPLORER);
     if (windows[TASKS].open && tasks_refresh())
         repaint_client(TASKS);
@@ -1005,7 +1006,7 @@ static unsigned int terminal_key(struct keyboard_state *keyboard, unsigned int *
 {
     for (;;) {
         struct mouse_event event;
-        service_tools();
+        service_tools(wait);
         if (events_since_slice >= 8 && app_ready())
             run_slice();
 
@@ -1024,7 +1025,7 @@ static unsigned int terminal_key(struct keyboard_state *keyboard, unsigned int *
             if (app_ready()) {
                 __asm__ volatile ("sti" : : : "memory");
                 run_slice();
-            } else if (!wait || (visible(EXPLORER) && browser_busy())) {
+            } else if (!wait || browser_job_active() || (visible(EXPLORER) && browser_busy())) {
                 __asm__ volatile ("sti" : : : "memory");
             } else {
                 __asm__ volatile ("sti; hlt" : : : "memory");

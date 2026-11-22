@@ -1043,6 +1043,11 @@ const char *shell_edit_file(const struct fat16_volume *volume, unsigned int dire
     return 0;
 }
 
+int shell_editor_in_directory(unsigned int directory)
+{
+    return filename_size && directory == current_directory;
+}
+
 int shell_editor_has_file(unsigned int directory, const unsigned char *name)
 {
     return filename_size && directory == current_directory && shell_equals(name, (const char *)filename);

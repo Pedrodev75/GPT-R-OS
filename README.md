@@ -1,6 +1,11 @@
-# GPT-R OS v0.7.3P01 — Interface Rework
+# GPT-R OS v0.7.3P02 — Explorador 2.0
 
 Sistema operacional experimental x86-64 escrito em C e Assembly, com bootloader BIOS próprio, desktop gráfico em 1024×768 e compilador Kust nativo. A imagem de referência roda no QEMU e usa FAT16 para arquivos, aplicativos e preferências.
+
+## Patch 02
+
+- **Explorador 2.0** com barra de endereço, pesquisa por nome com opção de subpastas, seleção múltipla e propriedades com tamanho total de pastas.
+- **Operações em lote** para copiar, recortar e excluir arquivos e pastas. As operações recursivas avançam em etapas e protegem os destinos e metadados reservados.
 
 ## Patch 01
 
@@ -19,7 +24,7 @@ A atualização é visual. Mantém a compatibilidade com Kust 0.1, SYS64, GTRA v
 
 ## Rodar no QEMU
 
-Abra o PowerShell na pasta que contém `gpt-r-build.img`. A imagem de referência inclui o bootloader, o kernel, os aplicativos de exemplo e o Kust instalado no FAT16. Ajuste o caminho do QEMU conforme sua instalação. Depois do boot, digite `version` no Terminal para ver `GPT-R OS v0.7.3P01 - Interface Rework`.
+Abra o PowerShell na pasta que contém `gpt-r-build.img`. A imagem de referência inclui o bootloader, o kernel, os aplicativos de exemplo e o Kust instalado no FAT16. Ajuste o caminho do QEMU conforme sua instalação. Depois do boot, digite `version` no Terminal para ver `GPT-R OS v0.7.3P02 - Explorador 2.0`.
 
 ```powershell
 & "C:\Program Files\qemu\qemu-system-x86_64.exe" -m 128 `
@@ -83,6 +88,8 @@ O Terminal abre com o sistema. Clique duas vezes em **Home** ou **Apps** no desk
 
 Abra **Iniciar → Explorador de Arquivos** para ver a raiz do disco. A barra lateral reúne **Voltar**, **Subir**, **Colar** e **Novo**. Use **Novo → Pasta** para criar uma subpasta. A lista exibe ícones, nomes, tipos e tamanhos em bytes. Duplo clique ou **Enter** abre a pasta selecionada, abre `.txt`, `.asm` e `.kst` no Editor, executa `.APP` ou abre a prévia de `.PKG` na Central. O Editor salva no mesmo diretório em que o arquivo foi aberto.
 
+Use **Ctrl+L** para digitar um caminho e **Ctrl+F** para pesquisar por nome. **Ctrl+clique** alterna itens individuais e **Shift+clique** seleciona um intervalo da página. **Propriedades** mostra o local, o tipo, a data registrada e o tamanho em bytes. **Delete** envia arquivos selecionados à Lixeira e pede confirmação antes de excluir permanentemente pastas e seu conteúdo. [Operações e limites do Explorador](docs/desktop-controls.md#explorador-20)
+
 | Pasta | Conteúdo |
 |---|---|
 | `HOME/DOCS/` | Espaço para documentos de texto. |
@@ -140,7 +147,7 @@ Digite no prompt `>` e pressione **Enter**. Use **↑** e **↓** para navegar p
 | `help` | Mostra os nomes dos comandos em duas colunas. |
 | `man <comando>` | Mostra a sintaxe e a descrição de um comando. |
 | `clear` | Limpa o terminal e preserva o cabeçalho. |
-| `version` | Mostra `GPT-R OS v0.7.3P01 - Interface Rework`. |
+| `version` | Mostra `GPT-R OS v0.7.3P02 - Explorador 2.0`. |
 | `echo [texto]` | Escreve texto na saída do Terminal ou de um pipe. |
 | `uptime` | Mostra os segundos desde o boot. |
 | `mem` | Mostra o mapa E820, a RAM utilizável, a RAM mapeada para o alocador e as páginas livres. |

@@ -383,6 +383,91 @@ static void assembly_service(void)
     puts("Assembly service checked success, open-file protection, syntax, limits and I/O rollback");
 }
 
+static void explorer_transfers(void)
+{
+    memset(medium, 0, sizeof(medium));
+    const unsigned char source[] = "SOURCE", target[] = "TARGET", renamed[] = "RENAMED";
+    const unsigned char file_name[] = "long.txt";
+    unsigned char content[5377], readback[sizeof(content)];
+    for (unsigned int i = 0; i < sizeof(content); ++i)
+        content[i] = (unsigned char)(i * 31);
+    CHECK(fat16_mkdir(&volume, 0, source, sizeof(source)-1) == FAT16_EDIT_OK);
+    CHECK(fat16_mkdir(&volume, 0, target, sizeof(target)-1) == FAT16_EDIT_OK);
+    struct fat16_file from, to, file, clone;
+    CHECK(fat16_find_at(&volume, 0, source, &from) == 1);
+    CHECK(fat16_find_at(&volume, 0, target, &to) == 1);
+    CHECK(fat16_folder_parent(&volume, from.first_cluster, 0));
+    CHECK(!fat16_folder_parent(&volume, from.first_cluster, to.first_cluster));
+    CHECK(fat16_write_at(&volume, from.first_cluster, file_name, sizeof(file_name)-1,
+        content, sizeof(content)) == FAT16_EDIT_OK);
+    CHECK(fat16_remove_empty_dir(&volume, 0, source) == FAT16_EDIT_PROTECTED);
+    CHECK(fat16_rename_dir(&volume, 0, source, target) == FAT16_EDIT_EXISTS);
+    CHECK(fat16_lookup_at(&volume, from.first_cluster, file_name, &file) == 1);
+
+    for (int persisted = 0; persisted < 2; ++persisted) {
+        struct fat16_copy copy = { .source = file.first_cluster };
+        int done;
+        CHECK(fat16_copy_step(&volume, &copy, &file, to.first_cluster, &done) == FAT16_EDIT_OK);
+        CHECK(!done && fat16_find_at(&volume, to.first_cluster, file_name, &clone) == 0);
+        fail_lba = DATA + to.first_cluster - 2;
+        fail = 1;
+        publish_before_failure = persisted;
+        CHECK(fat16_copy_step(&volume, &copy, &file, to.first_cluster, &done) == FAT16_EDIT_IO);
+        CHECK(!done && fat16_copy_abort(&volume, &copy) == FAT16_EDIT_OK);
+        CHECK(fat16_find_at(&volume, to.first_cluster, file_name, &clone) == 0);
+        CHECK(fat16_read_range(&volume, &file, 0, readback, sizeof(readback)) &&
+            !memcmp(readback, content, sizeof(content)));
+        check_mirrors();
+    }
+
+    unsigned int total, free_before, free_after;
+    CHECK(fat16_space(&volume, &total, &free_before));
+    struct fat16_copy copy = { .source = file.first_cluster };
+    int done;
+    CHECK(fat16_copy_step(&volume, &copy, &file, to.first_cluster, &done) == FAT16_EDIT_OK && !done);
+    CHECK(fat16_copy_step(&volume, &copy, &file, to.first_cluster, &done) == FAT16_EDIT_OK && done);
+    CHECK(fat16_copy_status(&volume, to.first_cluster, file_name) == FAT16_EDIT_EXISTS);
+    CHECK(fat16_find_at(&volume, to.first_cluster, file_name, &clone) == 1);
+    CHECK(fat16_read_range(&volume, &clone, 0, readback, sizeof(readback)) &&
+        !memcmp(readback, content, sizeof(content)));
+    struct fat16_removal removal = { .cluster = clone.first_cluster };
+    fail_lba = DATA + to.first_cluster - 2;
+    fail = publish_before_failure = 1;
+    CHECK(fat16_remove_step(&volume, &removal, to.first_cluster, &clone, &done) == FAT16_EDIT_IO);
+    CHECK(!removal.detached && fat16_find_at(&volume, to.first_cluster, file_name, &clone) == 1);
+    removal = (struct fat16_removal){ .cluster = clone.first_cluster };
+    CHECK(fat16_remove_step(&volume, &removal, to.first_cluster, &clone, &done) == FAT16_EDIT_OK);
+    CHECK(removal.detached && !done && fat16_find_at(&volume, to.first_cluster, file_name, &clone) == 0);
+    CHECK(fat16_remove_step(&volume, &removal, to.first_cluster, &clone, &done) == FAT16_EDIT_OK && done);
+    CHECK(fat16_space(&volume, &total, &free_after) && free_after == free_before);
+
+    fail_lba = ROOT;
+    fail = publish_before_failure = 1;
+    CHECK(fat16_rename_dir(&volume, 0, target, renamed) == FAT16_EDIT_IO);
+    CHECK(fat16_find_at(&volume, 0, target, &to) == 1);
+    CHECK(fat16_rename_dir(&volume, 0, target, renamed) == FAT16_EDIT_OK);
+    CHECK(fat16_remove_empty_dir(&volume, 0, renamed) == FAT16_EDIT_OK);
+
+    /* Simulate a full disk after the first slice without changing the source. */
+    CHECK(fat16_mkdir(&volume, 0, target, sizeof(target)-1) == FAT16_EDIT_OK);
+    CHECK(fat16_find_at(&volume, 0, target, &to) == 1);
+    copy = (struct fat16_copy){ .source = file.first_cluster };
+    CHECK(fat16_copy_step(&volume, &copy, &file, to.first_cluster, &done) == FAT16_EDIT_OK && !done);
+    for (unsigned int cluster = copy.tail + 1; cluster < CLUSTERS + 2; ++cluster) {
+        const unsigned int offset = (cluster % 256) * 2;
+        unsigned char *primary = medium[1 + cluster / 256] + offset;
+        unsigned char *mirror = medium[1 + FAT_SECTORS + cluster / 256] + offset;
+        primary[0] = primary[1] = mirror[0] = mirror[1] = 0xff;
+    }
+    CHECK(fat16_copy_step(&volume, &copy, &file, to.first_cluster, &done) == FAT16_EDIT_FULL);
+    CHECK(fat16_copy_abort(&volume, &copy) == FAT16_EDIT_OK);
+    CHECK(fat16_find_at(&volume, to.first_cluster, file_name, &clone) == 0);
+    CHECK(fat16_read_range(&volume, &file, 0, readback, sizeof(readback)) &&
+        !memcmp(readback, content, sizeof(content)));
+    check_mirrors();
+    puts("Explorer FAT16: incremental copy, full disk, write/flush rollback, conflict and directories passed.");
+}
+
 int main(void)
 {
     for (int published = 0; published <= 1; ++published) {
@@ -439,6 +524,7 @@ int main(void)
     assembly_service();
     sys64_foundation();
     assembly_buffer_integrity();
+    explorer_transfers();
     puts("FAT16 and APP checks completed.");
     return 0;
 }

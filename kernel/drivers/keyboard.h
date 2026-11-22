@@ -23,8 +23,12 @@ enum {
     KEY_REDO,
     KEY_BACKTAB,
     KEY_FIND,
-    KEY_FIND_NEXT
+    KEY_FIND_NEXT,
+    KEY_ADDRESS
 };
+
+enum { KEY_MOD_CTRL = 1, KEY_MOD_SHIFT = 2 };
+unsigned int keyboard_modifiers(void);
 
 struct keyboard_state {
     unsigned int shifts;

@@ -18,6 +18,7 @@ int app_file_write(unsigned int slot, unsigned int handle, const unsigned char *
 int app_file_close(unsigned int slot, unsigned int handle, int commit);
 int app_files_finish(unsigned int slot, int commit);
 unsigned int app_files_pages(unsigned int slot);
+int app_files_use_directory(const struct fat16_volume *volume, unsigned int directory);
 int app_file_in_use(const struct fat16_volume *volume, const struct fat16_location *entry, int writers_only);
 int app_file_assemble(unsigned int slot, const unsigned char *source, const unsigned char *target,
     unsigned int version, struct asm_diagnostic *diagnostic);

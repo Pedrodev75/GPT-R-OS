@@ -71,6 +71,22 @@ int app_file_in_use(const struct fat16_volume *volume, const struct fat16_locati
     return 0;
 }
 
+int app_files_use_directory(const struct fat16_volume *volume, unsigned int directory)
+{
+    for (unsigned int slot = 0; slot < APP_PROCESS_SLOTS; ++slot) {
+        const struct file_table *table = &tables[slot];
+        if (table->volume.fat_start != volume->fat_start)
+            continue;
+        for (unsigned int i = 0; i < table->cwd.depth; ++i)
+            if (table->cwd.folders[i].cluster == directory)
+                return 1;
+        for (unsigned int i = 0; i < APP_HANDLE_LIMIT; ++i)
+            if (table->handles[i].used && table->handles[i].entry.directory == directory)
+                return 1;
+    }
+    return 0;
+}
+
 static int storage_error(enum fat16_edit_result status)
 {
     switch (status) {
@@ -265,6 +281,7 @@ int app_files_finish(unsigned int slot, int commit)
                 result = status;
         }
     }
+    tables[slot].cwd.depth = 0;
     return result;
 }
 

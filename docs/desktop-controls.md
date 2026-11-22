@@ -68,6 +68,37 @@ de 32 KiB de bytes alterados no histórico.
 A Calculadora e o Jogo da Velha redesenham seu conteúdo ao trocar de tema
 em Configurações, preservando a operação ou a partida em andamento.
 
+## Explorador 2.0
+
+Clique na barra de endereço ou pressione **Ctrl+L**. Digite um caminho
+absoluto como `/HOME/DOCS` ou um caminho relativo à pasta atual e confirme
+com **Enter**. Para editar o caminho preexistente, use **Home**, **End** ou
+as setas antes de digitar.
+
+**Ctrl+F** pesquisa um trecho do nome a partir da pasta atual. Ative
+**Subpastas** para pesquisar recursivamente. Os resultados podem ser
+abertos como os demais itens. Para limpar a pesquisa, apague o termo e
+pressione **Enter**. A pesquisa usa os nomes curtos FAT16 e ignora
+diferenças entre maiúsculas e minúsculas ASCII.
+
+**Ctrl+clique** adiciona ou remove um item da seleção. **Shift+clique**
+seleciona um intervalo da página atual. É possível selecionar até 32 itens.
+Use o menu de contexto ou **Ctrl+C**, **Ctrl+X** e **Ctrl+V** para copiar,
+recortar e colar. **Renomear** e **Propriedades** atuam em um item por vez.
+O tamanho total de uma pasta soma os bytes dos arquivos acessíveis.
+
+As operações em lote concluem um item por vez e param no primeiro erro.
+Copiar ou mover uma pasta usa espaço para uma segunda cópia dos dados.
+Em um movimento, a origem só começa a ser removida após a publicação da
+cópia completa. Uma falha durante a remoção pode deixar uma origem parcial
+e o destino completo. Falhas graves de disco ou alterações externas durante
+a cópia podem deixar uma pasta temporária `GTRTMPxx` no destino.
+
+O Explorador respeita nomes FAT16 8.3 e até 16 níveis de pastas. Protege
+SYS64, os dados de configuração e as instalações administradas pela Central.
+Pastas selecionadas para exclusão são removidas permanentemente após
+confirmação. Arquivos selecionados separadamente vão para a Lixeira.
+
 ## Lixeira
 
 No Explorador, selecione um arquivo e pressione `Delete` ou escolha

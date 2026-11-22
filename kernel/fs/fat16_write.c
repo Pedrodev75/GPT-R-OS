@@ -185,8 +185,8 @@ int fat16_file_changed(unsigned int directory, const unsigned char *name, unsign
     return 0;
 }
 
-static enum fat16_edit_result find_entry(const struct fat16_volume *vol, unsigned int directory,
-    const struct short_name *name, struct edit_entry *entry, int exclusive)
+static enum fat16_edit_result find_entry_kind(const struct fat16_volume *vol, unsigned int directory,
+    const struct short_name *name, struct edit_entry *entry, int exclusive, int folder)
 {
     struct fat16_dir dir = { .first_cluster = directory };
     *entry = (struct edit_entry){ .directory = directory };
@@ -232,7 +232,7 @@ static enum fat16_edit_result find_entry(const struct fat16_volume *vol, unsigne
                 return FAT16_EDIT_EXISTS;
             if (((slot[12] ^ name->lower) & (name->lower | name->upper)) != 0)
                 return FAT16_EDIT_CASE;
-            if (long_name || (slot[11] & 0x19))
+            if (long_name || (slot[11] & 9) || !!(slot[11] & 0x10) != folder)
                 return FAT16_EDIT_PROTECTED;
             *entry = (struct edit_entry){
                 .lba = dir.lba, .index = dir.index - 1, .exists = 1, .directory = directory,
@@ -245,6 +245,12 @@ static enum fat16_edit_result find_entry(const struct fat16_volume *vol, unsigne
     }
     entry->tail = dir.cluster;
     return result < 0 ? FAT16_EDIT_IO : FAT16_EDIT_OK;
+}
+
+static enum fat16_edit_result find_entry(const struct fat16_volume *vol, unsigned int directory,
+    const struct short_name *name, struct edit_entry *entry, int exclusive)
+{
+    return find_entry_kind(vol, directory, name, entry, exclusive, 0);
 }
 
 static int fat_set(const struct fat16_volume *vol, unsigned int cluster,
@@ -764,13 +770,20 @@ static enum fat16_edit_result rename_entry(const struct fat16_volume *vol,
     if (!ata_read_sector(vol->disk, entry->lba, sector))
         return FAT16_EDIT_IO;
     unsigned char *slot = sector + (entry->index % 16) * 32;
+    unsigned char original[13];
+    for (unsigned int i = 0; i < sizeof(original); ++i)
+        original[i] = slot[i];
     record_change(entry->directory, slot);
     for (unsigned int i = 0; i < sizeof(name->alias); ++i)
         slot[i] = name->alias[i];
     slot[12] = (slot[12] & ~(FAT16_LOWER_BASE | FAT16_LOWER_EXTENSION)) | name->lower;
     record_change(entry->directory, name->alias);
-    if (!ata_write_sector(vol->disk, entry->lba, sector))
-        return FAT16_EDIT_IO;
+    if (!ata_write_sector(vol->disk, entry->lba, sector)) {
+        for (unsigned int i = 0; i < sizeof(original); ++i)
+            slot[i] = original[i];
+        return ata_write_sector(vol->disk, entry->lba, sector) ?
+            FAT16_EDIT_IO : FAT16_EDIT_UNCERTAIN;
+    }
     return FAT16_EDIT_OK;
 }
 
@@ -829,4 +842,223 @@ enum fat16_edit_result fat16_restore_file(const struct fat16_volume *vol,
     unsigned int from, const unsigned char *old_name, unsigned int to, const unsigned char *original_name)
 {
     return transfer_file(vol, from, old_name, to, original_name, 1, WRITE_ORIGINAL_NAME);
+}
+
+int fat16_folder_parent(const struct fat16_volume *vol, unsigned int folder, unsigned int expected)
+{
+    unsigned int parent;
+    return read_parent(vol, folder, &parent) && parent == expected;
+}
+
+static enum fat16_edit_result mutable_entry(const struct fat16_volume *vol, unsigned int parent,
+    const unsigned char *name, int folder, struct edit_entry *entry)
+{
+    struct short_name alias;
+    if (!encode_name(&alias, name, name_length(name)))
+        return FAT16_EDIT_NAME;
+    enum fat16_edit_result result = mutation_allowed(vol, parent, &alias);
+    if (result != FAT16_EDIT_OK)
+        return result;
+    result = find_entry_kind(vol, parent, &alias, entry, 0, folder);
+    if (result == FAT16_EDIT_OK && !entry->exists)
+        return FAT16_EDIT_MISSING;
+    if (result == FAT16_EDIT_OK && folder && !fat16_folder_parent(vol, entry->first_cluster, parent))
+        return FAT16_EDIT_IO;
+    return result;
+}
+
+enum fat16_edit_result fat16_check_entry(const struct fat16_volume *vol, unsigned int parent,
+    const unsigned char *name, int folder)
+{
+    struct edit_entry entry;
+    return mutable_entry(vol, parent, name, folder, &entry);
+}
+
+enum fat16_edit_result fat16_rename_dir(const struct fat16_volume *vol, unsigned int parent,
+    const unsigned char *old_name, const unsigned char *new_name)
+{
+    struct short_name old, next;
+    if (!encode_name(&old, old_name, name_length(old_name)) ||
+        !encode_name(&next, new_name, name_length(new_name)) || next.alias[8] != ' ')
+        return FAT16_EDIT_NAME;
+    enum fat16_edit_result result = mutation_allowed(vol, parent, &next);
+    if (result != FAT16_EDIT_OK)
+        return result;
+    struct edit_entry origin, destination;
+    result = mutable_entry(vol, parent, old_name, 1, &origin);
+    if (result != FAT16_EDIT_OK)
+        return result;
+    if (!same_alias(&old, &next)) {
+        result = find_entry(vol, parent, &next, &destination, 1);
+        if (result != FAT16_EDIT_OK)
+            return result;
+    }
+    return rename_entry(vol, &origin, &next);
+}
+
+enum fat16_edit_result fat16_remove_empty_dir(const struct fat16_volume *vol, unsigned int parent,
+    const unsigned char *name)
+{
+    struct edit_entry entry;
+    enum fat16_edit_result result = mutable_entry(vol, parent, name, 1, &entry);
+    if (result != FAT16_EDIT_OK)
+        return result;
+    struct fat16_dir dir = { .first_cluster = entry.first_cluster };
+    const unsigned char *slot;
+    int read;
+    while ((read = fat16_slot(vol, &dir, &slot)) > 0 && slot[0]) {
+        if (dir.index > 2 && slot[0] != DELETED_SLOT)
+            return FAT16_EDIT_PROTECTED;
+    }
+    if (read < 0)
+        return FAT16_EDIT_IO;
+    /* Validate the whole allocation, including sectors after the logical end. */
+    unsigned int cluster = entry.first_cluster;
+    unsigned int steps = 0;
+    do {
+        if (++steps > vol->clusters || !fat16_cluster_valid(vol, cluster) ||
+            !fat16_get_link(vol, cluster, &cluster))
+            return FAT16_EDIT_IO;
+    } while (cluster < 0xfff8);
+    int unchanged = 1;
+    if (!update_directory(vol, &entry, 0, 0, 0, 0, &unchanged))
+        return unchanged ? FAT16_EDIT_IO : FAT16_EDIT_UNCERTAIN;
+    return release_chain(vol, entry.first_cluster) ? FAT16_EDIT_OK : FAT16_EDIT_CLEANUP;
+}
+
+enum fat16_edit_result fat16_copy_status(const struct fat16_volume *vol, unsigned int directory,
+    const unsigned char *text)
+{
+    struct short_name alias;
+    struct edit_entry entry;
+    if (!encode_name(&alias, text, name_length(text)))
+        return FAT16_EDIT_NAME;
+    enum fat16_edit_result result = mutation_allowed(vol, directory, &alias);
+    if (result != FAT16_EDIT_OK)
+        return result;
+    result = find_entry(vol, directory, &alias, &entry, 1);
+    return result == FAT16_EDIT_OK && !entry.lba && !entry.tail ? FAT16_EDIT_FULL : result;
+}
+
+enum fat16_edit_result fat16_copy_abort(const struct fat16_volume *vol, struct fat16_copy *copy)
+{
+    const int released = release_chain(vol, copy->first);
+    copy->first = 0;
+    return released ? FAT16_EDIT_OK : FAT16_EDIT_CLEANUP;
+}
+
+enum fat16_edit_result fat16_copy_step(const struct fat16_volume *vol, struct fat16_copy *copy,
+    const struct fat16_file *file, unsigned int directory, int *done)
+{
+    *done = 0;
+    if (file->size > (unsigned long long)vol->clusters * vol->sectors_per_cluster * 512)
+        return FAT16_EDIT_SIZE;
+    unsigned char sector[512];
+    struct file_source source = {vol, copy->source, copy->source_sector};
+    for (unsigned int budget = 0; budget < 8 && copy->written < file->size; ++budget) {
+        if (!copy->sector) {
+            unsigned int next;
+            if (!find_free_from(vol, copy->tail ? copy->tail + 1 : 2, &next))
+                return FAT16_EDIT_IO;
+            if (!next)
+                return FAT16_EDIT_FULL;
+            if (!fat_set(vol, next, 0, FAT16_END))
+                return FAT16_EDIT_IO;
+            if (copy->tail && !fat_set(vol, copy->tail, FAT16_END, next)) {
+                unsigned int link;
+                if (fat16_get_link(vol, copy->tail, &link) && link == FAT16_END)
+                    fat_set(vol, next, FAT16_END, 0);
+                return FAT16_EDIT_IO;
+            }
+            if (!copy->first)
+                copy->first = next;
+            copy->tail = next;
+        }
+        const unsigned int remaining = file->size - copy->written;
+        const unsigned int length = remaining < sizeof(sector) ? remaining : sizeof(sector);
+        if (!disk_sector(&source, sector, length))
+            return FAT16_EDIT_IO;
+        for (unsigned int i = length; i < sizeof(sector); ++i)
+            sector[i] = 0;
+        if (!ata_write_sector(vol->disk, fat16_cluster_lba(vol, copy->tail) + copy->sector, sector))
+            return FAT16_EDIT_IO;
+        copy->written += length;
+        copy->sector = (copy->sector + 1) % vol->sectors_per_cluster;
+    }
+    copy->source = source.cluster;
+    copy->source_sector = source.sector;
+    if (copy->written != file->size)
+        return FAT16_EDIT_OK;
+
+    unsigned int link;
+    if (file->size ? !fat16_get_link(vol, copy->source, &link) || link < 0xfff8 : file->first_cluster != 0)
+        return FAT16_EDIT_IO;
+    const unsigned char *text = (const unsigned char *)file->name;
+    struct short_name alias;
+    if (!encode_name(&alias, text, name_length(text)))
+        return FAT16_EDIT_NAME;
+    enum fat16_edit_result result = mutation_allowed(vol, directory, &alias);
+    if (result != FAT16_EDIT_OK)
+        return result;
+    struct edit_entry entry;
+    result = find_entry(vol, directory, &alias, &entry, 1);
+    if (result == FAT16_EDIT_OK)
+        result = prepare_slot(vol, &entry);
+    if (result != FAT16_EDIT_OK)
+        return result;
+    int unchanged = 1;
+    if (!update_directory(vol, &entry, &alias, copy->first, file->size, 0x20, &unchanged)) {
+        if (!unchanged) {
+            copy->first = 0;
+            return FAT16_EDIT_UNCERTAIN;
+        }
+        discard_extension(vol, &entry);
+        return FAT16_EDIT_IO;
+    }
+    copy->first = 0;
+    *done = 1;
+    return FAT16_EDIT_OK;
+}
+
+enum fat16_edit_result fat16_remove_step(const struct fat16_volume *vol,
+    struct fat16_removal *state, unsigned int directory, const struct fat16_file *file, int *done)
+{
+    *done = 0;
+    if (!state->detached) {
+        const unsigned int block = vol->sectors_per_cluster * 512;
+        const unsigned int needed = file->size / block + (file->size % block != 0);
+        if (needed > vol->clusters || (!needed && file->first_cluster))
+            return FAT16_EDIT_IO;
+        for (unsigned int budget = 0; budget < 16 && state->checked < needed; ++budget) {
+            if (!fat16_cluster_valid(vol, state->cluster) ||
+                !fat16_get_link(vol, state->cluster, &state->cluster))
+                return FAT16_EDIT_IO;
+            ++state->checked;
+        }
+        if (state->checked != needed)
+            return FAT16_EDIT_OK;
+        if (needed && state->cluster < 0xfff8)
+            return FAT16_EDIT_IO;
+        struct edit_entry entry;
+        enum fat16_edit_result result = mutable_entry(vol, directory,
+            (const unsigned char *)file->name, 0, &entry);
+        if (result != FAT16_EDIT_OK)
+            return result;
+        if (entry.first_cluster != file->first_cluster || entry.size != file->size)
+            return FAT16_EDIT_IO;
+        int unchanged = 1;
+        if (!update_directory(vol, &entry, 0, 0, 0, 0, &unchanged))
+            return unchanged ? FAT16_EDIT_IO : FAT16_EDIT_UNCERTAIN;
+        state->cluster = file->first_cluster;
+        state->detached = 1;
+    }
+    for (unsigned int budget = 0; budget < 8 && fat16_cluster_valid(vol, state->cluster); ++budget) {
+        unsigned int next;
+        if (!fat16_get_link(vol, state->cluster, &next) ||
+            !fat_set(vol, state->cluster, next, 0))
+            return FAT16_EDIT_CLEANUP;
+        state->cluster = next;
+    }
+    *done = !state->cluster || state->cluster >= 0xfff8;
+    return FAT16_EDIT_OK;
 }

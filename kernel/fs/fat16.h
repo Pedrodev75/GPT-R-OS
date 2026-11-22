@@ -102,4 +102,33 @@ int fat16_file_changed(unsigned int directory, const unsigned char *name, unsign
 enum fat16_edit_result fat16_remove(const struct fat16_volume* volume,
     const unsigned char* name, unsigned int name_size);
 
+/* Directory removal requires a structurally valid, empty directory. */
+int fat16_folder_parent(const struct fat16_volume *vol, unsigned int folder, unsigned int expected);
+enum fat16_edit_result fat16_check_entry(const struct fat16_volume *vol, unsigned int parent,
+    const unsigned char *name, int folder);
+enum fat16_edit_result fat16_rename_dir(const struct fat16_volume *vol, unsigned int parent,
+    const unsigned char *old_name, const unsigned char *new_name);
+enum fat16_edit_result fat16_remove_empty_dir(const struct fat16_volume *vol, unsigned int parent,
+    const unsigned char *name);
+
+struct fat16_copy {
+    unsigned int first, tail, sector, written, source, source_sector;
+};
+/* Set source to the original first cluster. Call abort on error or cancellation.
+ * The caller must prevent source changes while the unpublished chain is being written. */
+enum fat16_edit_result fat16_copy_status(const struct fat16_volume *vol, unsigned int directory,
+    const unsigned char *name);
+enum fat16_edit_result fat16_copy_step(const struct fat16_volume *vol, struct fat16_copy *copy,
+    const struct fat16_file *file, unsigned int directory, int *done);
+enum fat16_edit_result fat16_copy_abort(const struct fat16_volume *vol, struct fat16_copy *copy);
+
+struct fat16_removal {
+    unsigned int checked, cluster;
+    int detached;
+};
+/* Start with cluster set to the source first cluster. After detach, finish
+ * reclaiming the private chain even if unrelated directory entries change. */
+enum fat16_edit_result fat16_remove_step(const struct fat16_volume *vol,
+    struct fat16_removal *state, unsigned int directory, const struct fat16_file *file, int *done);
+
 #endif

@@ -47,12 +47,18 @@ static volatile unsigned int head;
 static volatile unsigned int tail;
 static unsigned int interrupt_key;
 
-static unsigned int ctrl_keys, scan_pause;
+static volatile unsigned int ctrl_keys, shift_keys;
+static unsigned int scan_pause;
+
+unsigned int keyboard_modifiers(void)
+{
+    return (ctrl_keys ? KEY_MOD_CTRL : 0) | (shift_keys ? KEY_MOD_SHIFT : 0);
+}
 static int scan_extended;
 static unsigned int suppressed_shortcuts;
 
 enum scan_action {
-    QUEUE_SCAN, DROP_SCAN, INTERRUPT_APP, SAVE_EDITOR, CUT_FILE, PASTE_FILE, UNDO_EDITOR, REDO_EDITOR, FIND_EDITOR
+    QUEUE_SCAN, DROP_SCAN, INTERRUPT_APP, SAVE_EDITOR, CUT_FILE, PASTE_FILE, UNDO_EDITOR, REDO_EDITOR, FIND_EDITOR, ADDRESS_BROWSER
 };
 
 static enum scan_action scan_shortcut(unsigned char byte)
@@ -83,6 +89,13 @@ static enum scan_action scan_shortcut(unsigned char byte)
     }
     if (extended)
         return QUEUE_SCAN;
+    if (code == 0x2a || code == 0x36) {
+        const unsigned int mask = code == 0x2a ? 1 : 2;
+        if (released)
+            shift_keys &= ~mask;
+        else
+            shift_keys |= mask;
+    }
     enum scan_action action;
     switch (code) {
     case 0x2e: action = INTERRUPT_APP; break;  /* C */
@@ -92,6 +105,7 @@ static enum scan_action scan_shortcut(unsigned char byte)
     case 0x2c: action = UNDO_EDITOR; break;    /* Z */
     case 0x15: action = REDO_EDITOR; break;    /* Y */
     case 0x21: action = FIND_EDITOR; break;    /* F */
+    case 0x26: action = ADDRESS_BROWSER; break; /* L */
     default: return QUEUE_SCAN;
     }
     const unsigned int shortcut = 1u << (action - INTERRUPT_APP);
@@ -123,11 +137,11 @@ static enum scan_action receive_byte(unsigned char status)
     }
 #endif
     if (next != tail &&
-        (action == QUEUE_SCAN || (action >= SAVE_EDITOR && action <= FIND_EDITOR))) {
+        (action == QUEUE_SCAN || (action >= SAVE_EDITOR && action <= ADDRESS_BROWSER))) {
         queue[head] = action == SAVE_EDITOR ? KEY_SAVE :
             action == CUT_FILE ? KEY_CUT : action == PASTE_FILE ? KEY_PASTE :
             action == UNDO_EDITOR ? KEY_UNDO : action == REDO_EDITOR ? KEY_REDO :
-            action == FIND_EDITOR ? KEY_FIND : byte;
+            action == FIND_EDITOR ? KEY_FIND : action == ADDRESS_BROWSER ? KEY_ADDRESS : byte;
         head = next;
     }
     return action;
@@ -138,7 +152,7 @@ int keyboard_irq_init(void)
     head = 0;
     tail = 0;
     interrupt_key = 0;
-    ctrl_keys = scan_pause = 0;
+    ctrl_keys = shift_keys = scan_pause = 0;
     scan_extended = 0;
     suppressed_shortcuts = 0;
 
@@ -196,7 +210,7 @@ unsigned int keyboard_poll(struct keyboard_state *keyboard)
         const unsigned int key = queue[tail];
         tail = (tail + 1) & QUEUE_MASK;
         if (key == KEY_SAVE || key == KEY_INTERRUPT || key == KEY_CUT || key == KEY_PASTE ||
-            key == KEY_UNDO || key == KEY_REDO || key == KEY_FIND) {
+            key == KEY_UNDO || key == KEY_REDO || key == KEY_FIND || key == KEY_ADDRESS) {
             keyboard->extended = 0;
             keyboard->pause_bytes = 0;
             keyboard->accent = 0;
