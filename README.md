@@ -1,21 +1,19 @@
-# GPT-R OS v0.7.2 — Kust Edition
+# GPT-R OS v0.7.3 — Interface Rework
 
-Sistema operacional experimental x86-64 escrito em C e Assembly. Inicia via BIOS com bootloader próprio e é desenvolvido para testes no QEMU.
+Sistema operacional experimental x86-64 escrito em C e Assembly, com bootloader BIOS próprio, desktop gráfico em 1024×768 e compilador Kust nativo. A imagem de referência roda no QEMU e usa FAT16 para arquivos, aplicativos e preferências.
 
-## Novidades da v0.7.2
+## Novidades da v0.7.3
 
-- **Kust 0.1** compila fontes `.KST` dentro do GPT-R OS. Rode `kust build HELLO.KST` para gerar um executável GTRA v1.1. A imagem inclui o compilador, o manual offline e oito exemplos.
-- **GTRA v1.1** suporta código, dados inicializados e BSS em imagens multipágina de até 64 KiB. Os aplicativos GTRA v1 continuam usando seu formato original.
-- **Serviço de montagem** permite que aplicativos chamem o assembler do kernel pela syscall 15. O Kust envia o Assembly por um buffer em memória e o FAT16 publica o executável após a montagem e a validação.
-- **SYS64** reúne ferramentas do sistema em `/SYS64`. O Terminal resolve nomes como `kust` nessa pasta. A instalação e a atualização de ferramentas são explícitas por meio de `sysinstall`.
+- **Desktop redesenhado** com uma paisagem original, versões diurna e noturna, novos ícones e uma identidade visual própria inspirada na organização do Windows 10.
+- **Menu Iniciar em mosaicos** com as sete ferramentas do sistema. A barra de tarefas mostra o ícone de cada janela aberta e o nome quando há espaço. A janela em foco tem uma faixa de título distinta.
+- **Temas claro e escuro** com preferência persistente, fonte Inter nos controles e IBM Plex Mono no Terminal e no Editor.
+- **Aplicativos reorganizados** com barra lateral no Explorador, prévia em Configurações, indicadores no Gerenciador de Tarefas e layouts renovados na Central, na Lixeira, na Calculadora e no Jogo da Velha.
 
-O sistema usa FAT16 e mantém o desktop VBE de **1024×768**, o Terminal com pipes e redirecionamento, o Editor UTF-8, o Gerenciador de Tarefas, o relógio RTC, as Configurações persistentes, a Lixeira e a Central de Aplicativos GTRP v1.
-
-O desktop recompõe apenas as áreas afetadas quando um app gráfico atualiza a janela. O Explorador evita reler a pasta aberta quando as alterações no FAT16 afetam outra pasta.
+A atualização é visual. Mantém a compatibilidade com Kust 0.1, SYS64, GTRA v1 e v1.1, FAT16 e pacotes GTRP v1. O Terminal preserva pipes, redirecionamento e os comandos existentes.
 
 ## Rodar no QEMU
 
-Abra o PowerShell na pasta que contém `gpt-r-build.img`. A imagem contém o bootloader, o kernel, os aplicativos de exemplo e o Kust instalado no FAT16. Ajuste o caminho do QEMU conforme a sua instalação. Depois do boot, digite `version` no Terminal para ver `GPT-R OS v0.7.2 - Kust Edition`.
+Abra o PowerShell na pasta que contém `gpt-r-build.img`. A imagem de referência inclui o bootloader, o kernel, os aplicativos de exemplo e o Kust instalado no FAT16. Ajuste o caminho do QEMU conforme sua instalação. Depois do boot, digite `version` no Terminal para ver `GPT-R OS v0.7.3 - Interface Rework`.
 
 ```powershell
 & "C:\Program Files\qemu\qemu-system-x86_64.exe" -m 128 `
@@ -67,17 +65,17 @@ Abra o manual e os exemplos pelo Explorador em `/SYS64/DOCS/KUST`. Os exemplos s
 
 | Ação | Como usar |
 |---|---|
-| Abrir o menu | Clique em **Menu** ou pressione **F1**. No menu, use as setas e **Enter**. |
+| Abrir o Iniciar | Clique em **Iniciar** ou pressione **F1**. Clique em um mosaico ou use **↑**, **↓** e **Enter**. |
 | Trocar de janela | Clique na janela ou no botão dela na barra de tarefas. **Alt+Tab** e **F2** também alternam entre as janelas abertas. |
 | Mover uma janela | Arraste a barra de título. O contorno indica a posição durante o arraste. |
 | Minimizar ou restaurar | Clique em **−** na barra de título para minimizar e no botão da barra de tarefas para restaurar. |
 | Fechar uma janela | Clique em **x** na barra de título. Se um programa ainda estiver rodando, fechar a janela encerra esse programa. |
 
-O Terminal abre com o sistema. Clique duas vezes em **Home** ou **Apps** no desktop para ir direto à pasta pelo Explorador.
+O Terminal abre com o sistema. Clique duas vezes em **Home** ou **Apps** no desktop para ir direto à pasta pelo Explorador. [Controles e preferências do desktop](docs/desktop-controls.md)
 
 ### Explorador e atalhos
 
-Abra **F1 → Arquivos** para ver a raiz do disco. A lista exibe ícones, nomes, tipos e tamanhos em bytes. Use **Novo → Pasta** para criar uma subpasta, **Voltar** para visitar o local anterior e **Subir** para ir à pasta acima. Duplo clique ou **Enter** abre a pasta selecionada, abre `.txt`, `.asm` e `.kst` no Editor, executa `.APP` ou abre a prévia de `.PKG` na Central. O Editor salva no mesmo diretório em que o arquivo foi aberto.
+Abra **Iniciar → Explorador de Arquivos** para ver a raiz do disco. A barra lateral reúne **Voltar**, **Subir**, **Colar** e **Novo**. Use **Novo → Pasta** para criar uma subpasta. A lista exibe ícones, nomes, tipos e tamanhos em bytes. Duplo clique ou **Enter** abre a pasta selecionada, abre `.txt`, `.asm` e `.kst` no Editor, executa `.APP` ou abre a prévia de `.PKG` na Central. O Editor salva no mesmo diretório em que o arquivo foi aberto.
 
 | Pasta | Conteúdo |
 |---|---|
@@ -91,11 +89,11 @@ Clique com o botão direito em um item do Explorador e escolha **Criar atalho**.
 
 ### Gerenciador de tarefas
 
-Abra **F1 → Tarefas** para ver o PID, o estado, o uso de CPU em modo usuário, a memória em KiB e o tempo decorrido dos `.APP`. A memória contabiliza as páginas efetivamente alocadas para código, dados e BSS, pilha, heap e buffers de arquivo. Selecione um processo e clique em **Encerrar**, inclusive se a janela estiver minimizada. O kernel libera a memória do processo e a janela mostra o resultado até você fechá-la.
+Abra **Iniciar → Gerenciador de Tarefas** para ver o PID, o estado, o uso de CPU em modo usuário, a memória em KiB e o tempo decorrido dos `.APP`. O painel superior resume os processos ativos e as janelas abertas. A memória contabiliza as páginas efetivamente alocadas para código, dados e BSS, pilha, heap e buffers de arquivo. Use **Trazer** para focar a janela selecionada ou **Encerrar** para liberar a memória do processo. A janela encerrada permanece disponível para ler a saída.
 
 ### Relógio, Configurações e Lixeira
 
-O relógio do desktop usa o RTC. Em **F1 → Configurações**, use **1** para trocar o tema e **2** para alternar entre 12 e 24 horas. As duas preferências são gravadas no FAT16.
+O relógio do desktop usa o RTC. Em **Iniciar → Configurações**, clique no tema ou pressione **1** para alternar entre claro e escuro. O painel mostra uma prévia do tema escolhido. Clique no formato do relógio ou pressione **2** para alternar entre 12 e 24 horas. As preferências são gravadas em `/CONFIG/DESKTOP.DAT`.
 
 No Explorador, selecione um arquivo e pressione **Delete** para enviá-lo à Lixeira. Em **F1 → Lixeira**, selecione o item e clique em **Restaurar** para devolvê-lo ao caminho original. Se esse nome estiver em uso, a Lixeira preserva os dois arquivos.
 
@@ -103,14 +101,14 @@ No Explorador, selecione um arquivo e pressione **Delete** para enviá-lo à Lix
 
 1. Abra `VELHA.PKG` pelo Explorador ou digite `pkg VELHA.PKG` no Terminal.
 2. Confira os dados do pacote e clique em **Instalar**.
-3. Em **F1 → Central Apps**, selecione **Jogo da Velha** e clique em **Executar**. X começa. Clique em **Reiniciar** para limpar o tabuleiro ou em **Sair** para encerrar o jogo.
+3. Em **Iniciar → Central de Aplicativos**, selecione **Jogo da Velha** na lista de instalados e clique em **Executar**. X começa. Ao lado do tabuleiro, **Reiniciar** limpa a partida e **Sair** encerra o jogo.
 
 Se o Jogo da Velha já estiver instalado, abra-o pela Central. O formato GTRP v1 aceita pacotes de até 256 KiB com executáveis GTRA v1 ou v1.1. A Central registra instalações em `/APPS/<ID>/PKG.DAT`. Ao desinstalar, remove os arquivos do pacote cujo conteúdo permanece igual ao original e preserva arquivos modificados e arquivos do usuário. [Formato e instalação GTRP](docs/bloco5.md)
 
 ### Calculadora gráfica
 
 1. Dê duplo clique em **Apps** no desktop e abra `CALC.APP`.
-2. Clique em **7**, **+**, **5** e **=**. O visor deve mostrar **12**.
+2. No teclado à direita, clique em **7**, **+**, **5** e **=**. O visor à esquerda deve mostrar **12**.
 3. Arraste a janela pela barra de título e faça outra conta. **C** limpa o visor.
 
 A Calculadora usa as chamadas gráficas de desenho e eventos de clique. Veja a [interface gráfica do formato .APP](docs/app-format.md#interface-gráfica) e o [fonte da Calculadora](apps/CALC.S).
@@ -136,7 +134,7 @@ Digite no prompt `>` e pressione **Enter**. Use **↑** e **↓** para navegar p
 | `help` | Mostra os nomes dos comandos em duas colunas. |
 | `man <comando>` | Mostra a sintaxe e a descrição de um comando. |
 | `clear` | Limpa o terminal e preserva o cabeçalho. |
-| `version` | Mostra a versão e a edição do GPT-R OS. |
+| `version` | Mostra `GPT-R OS v0.7.3 - Interface Rework`. |
 | `echo [texto]` | Escreve texto na saída do Terminal ou de um pipe. |
 | `uptime` | Mostra os segundos desde o boot. |
 | `mem` | Mostra o mapa E820, a RAM utilizável, a RAM mapeada para o alocador e as páginas livres. |
@@ -145,7 +143,7 @@ Digite no prompt `>` e pressione **Enter**. Use **↑** e **↓** para navegar p
 | `kfree <endereço>` | Libera um bloco ativo alocado pelo shell. Use o endereço exibido por `kmalloc`. |
 | `peek <endereço>` | Mostra 16 bytes a partir de um endereço hexadecimal na RAM gerenciada. Exemplo `peek 0x200000`. |
 | `reboot` | Reinicia o sistema no QEMU PC. |
-| `color <frente> <fundo>` | Muda as cores do terminal e do cabeçalho. Aceita frente de 0 a 15 e fundo de 0 a 7, com valores diferentes. Experimente `color 15 1`. |
+| `color <frente> <fundo>` | Substitui as cores do tema no Terminal e no cabeçalho durante a sessão. Aceita frente de 0 a 15 e fundo de 0 a 7, com valores diferentes. Experimente `color 15 1`. |
 | `crash <tipo>` | Aciona um teste de diagnóstico. |
 | `diskinfo` | Mostra o modelo e a capacidade do disco ATA primário, além do espaço total e livre para arquivos no FAT16. |
 | `sector <LBA>` | Mostra os primeiros 16 bytes de um setor. Informe o LBA em decimal. |
@@ -258,7 +256,7 @@ Quando um programa em modo usuário sofre uma exceção, sua janela mostra o vet
 | `boot/` | Bootloader BIOS, leitura do HD, configuração VBE, coleta E820 e layout da imagem. |
 | `kernel/kernel.c` | Inicializa o kernel, mostra o log de boot e chama o shell. |
 | `kernel/apps/` | Carregador `.APP`, chamadas ao kernel, escalonador e montador. |
-| `kernel/desktop/` | Área de trabalho, janelas, Explorador, Gerenciador de tarefas, Configurações, Lixeira e Central. |
+| `kernel/desktop/` | Composição do desktop, temas, ícones, janelas e ferramentas gráficas do sistema. |
 | `kernel/memory/` | Paginação, mapa E820, alocador de páginas físicas e heap. |
 | `kernel/interrupts/` | IDT, entradas de IRQ e diagnóstico de exceções. |
 | `kernel/drivers/` | Teclado PS/2 ABNT2, mouse PS/2, timer PIT, console gráfico VBE e disco ATA PIO. |
@@ -270,6 +268,7 @@ Quando um programa em modo usuário sofre uma exceção, sua janela mostra o vet
 | `tools/Pack-App.ps1` | Empacotador de executáveis `.APP` para Windows. |
 | `tools/pack-pkg.py` | Empacotador de arquivos `.PKG` GTRP v1. |
 | `tools/build-kust.py` | Bootstrap de `KUST.APP` com Python e Zig. |
+| `tools/bake-desktop-art.py` e `tools/rasterize-ui-fonts.py` | Regeneram a paisagem, os ícones e as máscaras de glifos integradas ao kernel. |
 | `tools/pack-image.py` e `tools/kust_bundle.py` | Montagem da imagem de boot e inclusão do compilador, manual e exemplos no FAT16. |
 | `tests/` | Testes de host para Kust, GTRA, FAT16 e GTRP. |
 | `docs/app-format.md` | Formato `GTRA`, chamadas de texto e vídeo, eventos de mouse, sintaxe do montador e exemplos. |
@@ -289,4 +288,4 @@ Use `--zig` no bootstrap se o executável estiver fora do PATH. A imagem-base de
 
 ## Licença
 
-[GNU General Public License v3.0](LICENSE.md).
+O código do GPT-R OS é distribuído sob a GNU General Public License v3.0. Inter e IBM Plex Mono seguem a SIL Open Font License 1.1. [GPL v3.0](LICENSE.md) · [Licença da Inter](kernel/desktop/Inter-OFL.txt) · [Licença da IBM Plex Mono](kernel/drivers/Console-Font-OFL.txt)
