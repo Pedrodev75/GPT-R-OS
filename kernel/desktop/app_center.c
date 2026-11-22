@@ -310,12 +310,13 @@ void center_draw(unsigned int x, unsigned int y)
     vga_graphics_fill(x, y + FOOTER - 8, CENTER_WIDTH, CENTER_HEIGHT - FOOTER + 8, TOOL_PANEL);
     vga_graphics_fill(x, y + FOOTER - 8, CENTER_WIDTH, 1, TOOL_BORDER);
     if (center.viewing) {
-        tool_label(x + 24, y + 11, "Instalar pacote", TOOL_TEXT);
+        desktop_heading(x + 24, y + 7, "Instalar pacote", TOOL_TEXT);
         draw_details(x + 24, y + ROW_TOP, &center.preview, 47);
         tool_button(x + 16, y + FOOTER, 126, "Voltar", TOOL_TEXT, 1);
         tool_button(x + 642, y + FOOTER, 170, "Instalar", TOOL_BLUE, 1);
     } else {
-        tool_label(x + 24, y + 11, "Instalados", TOOL_TEXT);
+        vga_graphics_fill(x, y, 369, FOOTER - 8, TOOL_PANEL);
+        desktop_heading(x + 22, y + 8, "Instalados", TOOL_TEXT);
         tool_label(x + 386, y + 11, "Detalhes", TOOL_TEXT);
         vga_graphics_fill(x + 369, y + 46, 1, 250, TOOL_BORDER);
         for (unsigned int i = 0; i < center.count; ++i) {
@@ -325,7 +326,8 @@ void center_draw(unsigned int x, unsigned int y)
                 center.selected == i ? TOOL_HILITE : TOOL_ROW);
             if (center.selected == i)
                 vga_graphics_fill(x + 16, top + 5, 3, ROW_HEIGHT - 13, TOOL_BLUE);
-            utf8_lines(x + 26, top + 7, item->pkg.name, 20, 1,
+            desktop_symbol(SYMBOL_PACKAGE, x + 24, top + 8, 0);
+            utf8_lines(x + 55, top + 7, item->pkg.name, 18, 1,
                 item->state == PKG_INSTALLED ? TOOL_TEXT : TOOL_GOLD);
         }
         const int selected = center.selected < center.count;

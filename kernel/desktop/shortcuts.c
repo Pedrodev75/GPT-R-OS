@@ -244,7 +244,7 @@ void shortcuts_draw(unsigned int selected)
         const unsigned int x = item->x, y = item->y;
         const int marked = i == selected;
         const struct desktop_style *style = desktop_style;
-        const unsigned int background = marked ? style->selection : style->wallpaper_bottom;
+        const unsigned int background = marked ? style->selection : style->brand;
         if (marked)
             vga_graphics_fill(x, y, SHORTCUT_WIDTH, SHORTCUT_HEIGHT, background);
         const char *title = item->target;
@@ -264,8 +264,10 @@ void shortcuts_draw(unsigned int selected)
         label[size] = 0;
         const unsigned int width = desktop_text_width(label);
         const unsigned int inset = width <= SHORTCUT_WIDTH - 8 ? (SHORTCUT_WIDTH - width) / 2 : 4;
+        if (!marked)
+            desktop_text_fit(x + inset + 1, y + 47, label, style->brand, SHORTCUT_WIDTH - 8);
         desktop_text_fit(x + inset, y + 46, label,
-            marked ? style->text : style->wallpaper_ink, SHORTCUT_WIDTH - 8);
+            marked ? style->text : 0xffffff, SHORTCUT_WIDTH - 8);
     }
 }
 

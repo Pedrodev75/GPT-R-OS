@@ -38,11 +38,12 @@ static inline void tool_number(unsigned int x, unsigned int y, unsigned int numb
 static inline void tool_button(unsigned int x, unsigned int y, unsigned int width,
     const char *label, unsigned int color, int enabled)
 {
-    vga_graphics_fill(x, y, width, 33, TOOL_BORDER);
-    vga_graphics_fill(x + 1, y + 1, width - 2, 31, enabled ? TOOL_HILITE : TOOL_PANEL);
+    const int primary = enabled && color == TOOL_BLUE;
+    vga_graphics_fill(x, y, width, 33, enabled ? primary ? TOOL_BLUE : TOOL_BORDER : TOOL_PANEL);
+    vga_graphics_fill(x + 1, y + 1, width - 2, 31, primary ? TOOL_BLUE : enabled ? TOOL_BG : TOOL_PANEL);
     const unsigned int text_width = desktop_text_width(label);
     const unsigned int padding = text_width < width - 12 ? (width - text_width) / 2 : 6;
-    desktop_text_fit(x + padding, y + 6, label, enabled ? color : TOOL_MUTED, width - 12);
+    desktop_text_fit(x + padding, y + 6, label, primary ? TOOL_BG : enabled ? color : TOOL_MUTED, width - 12);
 }
 
 static inline int tool_hit(unsigned int x, unsigned int y, unsigned int left,

@@ -11,7 +11,7 @@
 #include "../shell/shell_internal.h"
 
 enum {
-    PATH_DEPTH = FAT16_PATH_DEPTH, FILE_ROWS = 9, FILE_ROW_HEIGHT = 36, TABLE_TOP = 122,
+    PATH_DEPTH = FAT16_PATH_DEPTH, FILE_ROWS = 9, FILE_ROW_HEIGHT = 39, TABLE_TOP = 90, SIDEBAR = 145,
     SCAN_BUDGET = 16, NO_SELECTION = FILE_ROWS, DOUBLE_CLICK_TICKS = 35,
     CONTEXT_WIDTH = 238, MENU_ROW = 35
 };
@@ -433,7 +433,7 @@ int browser_key(unsigned int key)
     } else if (key == 'n' || key == 'N') {
         if (!browser.mounted)
             return 0;
-        show_menu(MENU_NEW, 484, 48);
+        show_menu(MENU_NEW, 132, 208);
     } else {
         return 0;
     }
@@ -445,7 +445,7 @@ int browser_context(unsigned int x, unsigned int y)
 {
     if (browser.loading || browser.naming)
         return 0;
-    if (!tool_hit(x, y, 14, TABLE_TOP, BROWSER_WIDTH - 28, browser.count * FILE_ROW_HEIGHT)) {
+    if (!tool_hit(x, y, SIDEBAR + 8, TABLE_TOP, BROWSER_WIDTH - SIDEBAR - 18, browser.count * FILE_ROW_HEIGHT)) {
         const int closed = browser.context_open;
         browser.context_open = 0;
         return closed;
@@ -473,22 +473,22 @@ int browser_click(unsigned int x, unsigned int y)
         }
         return 0;
     }
-    if (tool_hit(x, y, 14, 12, 116, 33) && browser.history_count) {
+    if (tool_hit(x, y, 12, 65, 121, 33) && browser.history_count) {
         const unsigned int previous =
             (browser.history_start + --browser.history_count) % PATH_DEPTH;
         open_path(&browser.history[previous]);
         return 1;
     }
-    if (tool_hit(x, y, 140, 12, 100, 33) && browser.here.depth) {
+    if (tool_hit(x, y, 12, 108, 121, 33) && browser.here.depth) {
         struct fat16_path parent = browser.here;
         --parent.depth;
         navigate(&parent);
         return 1;
     }
-    if (tool_hit(x, y, 384, 12, 124, 33))
+    if (tool_hit(x, y, 12, 165, 121, 33))
         return paste_file();
-    if (tool_hit(x, y, 526, 12, 196, 33) && browser.mounted && !browser.loading) {
-        show_menu(MENU_NEW, 484, 48);
+    if (tool_hit(x, y, 12, 208, 121, 33) && browser.mounted && !browser.loading) {
+        show_menu(MENU_NEW, 132, 208);
         return 1;
     }
     if (browser.loading)
@@ -501,7 +501,7 @@ int browser_click(unsigned int x, unsigned int y)
         scan_page(browser.page + 1);
         return 1;
     }
-    if (!tool_hit(x, y, 14, TABLE_TOP, BROWSER_WIDTH - 28, browser.count * FILE_ROW_HEIGHT))
+    if (!tool_hit(x, y, SIDEBAR + 8, TABLE_TOP, BROWSER_WIDTH - SIDEBAR - 18, browser.count * FILE_ROW_HEIGHT))
         return 0;
     const unsigned int index = (y - TABLE_TOP) / FILE_ROW_HEIGHT;
     const unsigned int now = timer_ticks();
@@ -524,8 +524,8 @@ static void draw_row(unsigned int x, unsigned int y, unsigned int index)
     const int folder = file->is_directory;
     const enum file_icon_kind kind = file_icon_kind(file->name, folder);
     const unsigned int accent = file_icon_color(kind);
-    vga_graphics_fill(x, y, BROWSER_WIDTH - 28, FILE_ROW_HEIGHT, background);
-    vga_graphics_fill(x, y + FILE_ROW_HEIGHT - 1, BROWSER_WIDTH - 28, 1, TOOL_PANEL);
+    vga_graphics_fill(x, y, BROWSER_WIDTH - SIDEBAR - 18, FILE_ROW_HEIGHT, background);
+    vga_graphics_fill(x, y + FILE_ROW_HEIGHT - 1, BROWSER_WIDTH - SIDEBAR - 18, 1, TOOL_PANEL);
     if (index == browser.selected)
         vga_graphics_fill(x, y + 5, 3, FILE_ROW_HEIGHT - 10, TOOL_BLUE);
     file_icon_draw(kind, x + 13, y + 7, 1, background);
@@ -534,54 +534,54 @@ static void draw_row(unsigned int x, unsigned int y, unsigned int index)
         [FILE_ICON_ASM] = "Fonte ASM", [FILE_ICON_APP] = "Programa", [FILE_ICON_TEXT] = "Texto", [FILE_ICON_PKG] = "Pacote"
     };
     tool_label(x + 54, y + 7, file->name, TOOL_TEXT);
-    tool_label(x + 320, y + 7, types[kind], accent);
+    tool_label(x + 253, y + 7, types[kind], accent);
     if (folder)
-        tool_label(x + 513, y + 7, "-", TOOL_MUTED);
+        tool_label(x + 421, y + 7, "-", TOOL_MUTED);
     else
-        tool_number(x + 513, y + 7, file->size, TOOL_MUTED);
+        tool_number(x + 421, y + 7, file->size, TOOL_MUTED);
 }
 
 void browser_draw(unsigned int x, unsigned int y, unsigned int clip_y, unsigned int clip_height)
 {
     vga_graphics_fill(x, y, BROWSER_WIDTH, BROWSER_HEIGHT, TOOL_BG);
-    vga_graphics_fill(x, y, BROWSER_WIDTH, 55, TOOL_PANEL);
-    vga_graphics_fill(x, y + 54, BROWSER_WIDTH, 1, TOOL_BORDER);
-    tool_button(x + 14, y + 12, 116, "Voltar", TOOL_TEXT, browser.history_count != 0);
-    tool_button(x + 140, y + 12, 100, "Subir", TOOL_TEXT, browser.here.depth != 0);
-    tool_button(x + 384, y + 12, 124, "Colar", TOOL_TEXT, clipboard.available && !browser.loading);
-    tool_button(x + 526, y + 12, 196, "Novo", TOOL_BLUE, browser.mounted && !browser.loading);
-    tool_label(x + 698, y + 18, "v", browser.mounted && !browser.loading ? TOOL_BLUE : TOOL_MUTED);
-
-    vga_graphics_fill(x + 14, y + 63, BROWSER_WIDTH - 28, 32, TOOL_ROW);
-    tool_label(x + 25, y + 69, browser.here.depth ? "Disco /" : "Disco / FAT16", TOOL_BLUE);
+    vga_graphics_fill(x, y, SIDEBAR, 446, TOOL_PANEL);
+    desktop_symbol(SYMBOL_FOLDER, x + 15, y + 19, 0);
+    tool_label(x + 43, y + 19, "Pastas", TOOL_TEXT);
+    tool_button(x + 12, y + 65, 121, "Voltar", TOOL_TEXT, browser.history_count != 0);
+    tool_button(x + 12, y + 108, 121, "Subir", TOOL_TEXT, browser.here.depth != 0);
+    vga_graphics_fill(x + 14, y + 152, SIDEBAR - 28, 1, TOOL_BORDER);
+    tool_button(x + 12, y + 165, 121, "Colar", TOOL_TEXT, clipboard.available && !browser.loading);
+    tool_button(x + 12, y + 208, 121, "Novo", TOOL_BLUE, browser.mounted && !browser.loading);
+    vga_graphics_fill(x + SIDEBAR + 12, y + 12, BROWSER_WIDTH - SIDEBAR - 24, 38, TOOL_ROW);
+    tool_label(x + SIDEBAR + 22, y + 20, browser.here.depth ? "Disco /" : "Disco / FAT16", TOOL_BLUE);
     if (browser.here.depth) {
-        unsigned int col = 89;
+        unsigned int col = SIDEBAR + 84;
         if (browser.here.depth > 2) {
-            tool_label(x + col, y + 69, "... /", TOOL_MUTED);
+            tool_label(x + col, y + 20, "... /", TOOL_MUTED);
             col += desktop_text_width("... /") + 12;
         }
         if (browser.here.depth > 1) {
             const char *name = browser.here.folders[browser.here.depth - 2].name;
-            tool_label(x + col, y + 69, name, TOOL_MUTED);
+            tool_label(x + col, y + 20, name, TOOL_MUTED);
             col += desktop_text_width(name);
-            tool_label(x + col + 11, y + 69, "/", TOOL_MUTED);
+            tool_label(x + col + 11, y + 20, "/", TOOL_MUTED);
             col += 28;
         }
-        tool_label(x + col, y + 69, browser.here.folders[browser.here.depth - 1].name, TOOL_TEXT);
+        tool_label(x + col, y + 20, browser.here.folders[browser.here.depth - 1].name, TOOL_TEXT);
     }
 
-    tool_label(x + 68, y + 100, "Nome", TOOL_MUTED);
-    tool_label(x + 334, y + 100, "Tipo", TOOL_MUTED);
-    tool_label(x + 527, y + 100, "Bytes", TOOL_MUTED);
+    tool_label(x + SIDEBAR + 62, y + 61, "Nome", TOOL_MUTED);
+    tool_label(x + SIDEBAR + 261, y + 61, "Tipo", TOOL_MUTED);
+    tool_label(x + SIDEBAR + 429, y + 61, "Bytes", TOOL_MUTED);
     if (browser.loading)
-        tool_label(x + 60, y + TABLE_TOP + 24, "Lendo a pasta...", TOOL_MUTED);
+        tool_label(x + SIDEBAR + 20, y + TABLE_TOP + 24, "Lendo a pasta...", TOOL_MUTED);
     else if (!browser.count && browser.mounted)
-        tool_label(x + 60, y + TABLE_TOP + 24, "Nenhum item nesta pagina", TOOL_MUTED);
+        tool_label(x + SIDEBAR + 20, y + TABLE_TOP + 24, "Nenhum item nesta pagina", TOOL_MUTED);
     else
         for (unsigned int i = 0; i < browser.count; ++i) {
             const unsigned int top = y + TABLE_TOP + i * FILE_ROW_HEIGHT;
             if (top < clip_y + clip_height && top + FILE_ROW_HEIGHT > clip_y)
-                draw_row(x + 14, top, i);
+                draw_row(x + SIDEBAR + 8, top, i);
         }
 
     vga_graphics_fill(x, y + 446, BROWSER_WIDTH, 52, TOOL_PANEL);

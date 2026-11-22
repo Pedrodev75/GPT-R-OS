@@ -11,7 +11,7 @@ enum {
     CELL = VGA_OVERLAY_CELL_WIDTH, ROW_HEIGHT = VGA_LINE_HEIGHT,
     EDITOR_WIDTH = DESKTOP_EDITOR_WIDTH, EDITOR_HEIGHT = DESKTOP_EDITOR_HEIGHT,
     FOOTER_Y = EDITOR_HEIGHT - 62,
-    VIEW_X = 92, VIEW_Y = 10,
+    VIEW_X = 86, VIEW_Y = 16,
     ROW_RIGHT = EDITOR_WIDTH - 22, SCROLL_X = EDITOR_WIDTH - 11,
     VIEW_ROWS = (FOOTER_Y - VIEW_Y) / ROW_HEIGHT,
     VIEW_COLS = (ROW_RIGHT - VIEW_X) / CELL,
@@ -558,7 +558,10 @@ static void draw_frame(void)
     label(16, STATUS_Y, "Ln", LABEL);
     label(132, STATUS_Y, "Col", LABEL);
     label(ENCODING_X, STATUS_Y, "UTF-8", MUTED);
-    label(16, SHORTCUTS_Y, "Ctrl+S Salvar   Ctrl+Z/Y   Esc Sair", LABEL);
+    fill(0, SHORTCUTS_Y - 3, EDITOR_WIDTH, EDITOR_HEIGHT - SHORTCUTS_Y + 3, desktop_style->brand);
+    label(16, SHORTCUTS_Y, "Ctrl+S   Salvar", desktop_style->brand_text);
+    label(166, SHORTCUTS_Y, "Ctrl+Z/Y   Desfazer / Refazer", desktop_style->brand_text);
+    label(455, SHORTCUTS_Y, "Esc   Sair", desktop_style->brand_text);
 }
 
 static void draw_status(const struct editor *edit, unsigned int line, unsigned int col)

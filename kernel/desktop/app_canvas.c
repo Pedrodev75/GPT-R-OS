@@ -184,7 +184,7 @@ void app_canvas_draw(unsigned int slot, unsigned int x, unsigned int y,
             vga_graphics_fill(left, top, draw->width, draw->height, draw->color);
         } else {
             for (unsigned int c = 0; c < draw->glyphs; ++c)
-                vga_graphics_overlay_glyph(left + c * VGA_OVERLAY_CELL_WIDTH, top,
+                vga_graphics_app_glyph(left + c * VGA_OVERLAY_CELL_WIDTH, top,
                     picture->text[draw->first_glyph + c], draw->color);
         }
     }

@@ -5,22 +5,20 @@
 
 static const struct desktop_style palettes[] = {
     {
-        .wallpaper_top = 0x31597b, .wallpaper_bottom = 0x122e4e,
-        .wallpaper_ribbon = 0x5487a8, .wallpaper_ink = 0xffffff,
-        .bar = 0xeaf0f6, .surface = 0xffffff, .panel = 0xf3f6fa,
-        .row = 0xf8fafd, .border = 0xc5d0dc, .selection = 0xdbeaff, .shadow = 0x173250,
-        .text = 0x182638, .muted = 0x4e6178, .accent = 0x125db2,
-        .gold = 0x795012, .green = 0x116343, .red = 0xa72a3c, .purple = 0x673e99,
-        .console = 0xf6f8fc, .console_text = 0x17273b
+        .dark = 0, .brand = 0x254b59, .brand_text = 0xffffff,
+        .bar = 0xf6f5f0, .surface = 0xfffefa, .panel = 0xeceee8,
+        .row = 0xf6f6ef, .border = 0xccd3cb, .selection = 0xd8ece4, .shadow = 0x384950,
+        .text = 0x182f35, .muted = 0x50666a, .accent = 0x126756,
+        .gold = 0x865511, .green = 0x196747, .red = 0xa33e43, .purple = 0x634e95,
+        .console = 0xf5f6ef, .console_text = 0x20373c
     },
     {
-        .wallpaper_top = 0x20374e, .wallpaper_bottom = 0x101c2f,
-        .wallpaper_ribbon = 0x385a73, .wallpaper_ink = 0xf0f6fc,
-        .bar = 0x1d2631, .surface = 0x202a36, .panel = 0x283544,
-        .row = 0x242f3e, .border = 0x455469, .selection = 0x304c69, .shadow = 0x0e1724,
-        .text = 0xf0f4fa, .muted = 0xb2c0d1, .accent = 0x87bfff,
-        .gold = 0xf9c77c, .green = 0x8edab5, .red = 0xffa0ab, .purple = 0xd6b6ff,
-        .console = 0x151e29, .console_text = 0xe6edf7
+        .dark = 1, .brand = 0x25354b, .brand_text = 0xecf8fd,
+        .bar = 0x18232e, .surface = 0x1f2d39, .panel = 0x283945,
+        .row = 0x24343e, .border = 0x41545f, .selection = 0x324f53, .shadow = 0x101821,
+        .text = 0xeaf4f1, .muted = 0xb0c1c6, .accent = 0x8ee1c2,
+        .gold = 0xf1ca8d, .green = 0x9ee2ae, .red = 0xffa4a6, .purple = 0xcbbaf3,
+        .console = 0x16222b, .console_text = 0xe4f0e9
     }
 };
 
@@ -39,6 +37,20 @@ struct ui_glyph {
 };
 
 #include "ui_font.inc"
+
+#include "heading.inc"
+
+void desktop_heading(unsigned int x, unsigned int y, const char *label, unsigned int color)
+{
+    for (; *label; ++label) {
+        unsigned char ch = *label;
+        const struct ui_glyph *g = &heading_glyphs[(ch >= 32 && ch <= 126 ? ch : '?') - 32];
+        if (g->width && g->height)
+            vga_graphics_mask(x + g->left, y + 26 + g->top, g->width, g->height,
+                heading_mask + g->offset, color);
+        x += g->advance;
+    }
+}
 
 static const struct ui_glyph *glyph(unsigned char ch)
 {

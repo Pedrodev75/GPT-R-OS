@@ -85,18 +85,21 @@ int settings_key(unsigned int key)
 void settings_draw(unsigned int x, unsigned int y)
 {
     vga_graphics_fill(x, y, SETTINGS_WIDTH, SETTINGS_HEIGHT, TOOL_BG);
-    vga_graphics_fill(x + 16, y + 20, SETTINGS_WIDTH - 32, 61, TOOL_ROW);
-    vga_graphics_fill(x + 16, y + 87, SETTINGS_WIDTH - 32, 61, TOOL_ROW);
-    vga_graphics_fill(x + 24, y + 41, 25, 23, TOOL_PANEL);
-    tool_label(x + 31, y + 43, "1", TOOL_MUTED);
-    tool_label(x + 63, y + 41, "Tema do desktop", TOOL_TEXT);
+    /* Live miniature of the selected window and taskbar treatment. */
+    vga_graphics_fill(x, y, 174, SETTINGS_HEIGHT, TOOL_PANEL);
+    vga_graphics_fill(x + 14, y + 32, 146, 100, desktop_style->brand);
+    vga_graphics_fill(x + 32, y + 51, 107, 61, TOOL_BG);
+    vga_graphics_fill(x + 32, y + 51, 107, 12, TOOL_HILITE);
+    vga_graphics_fill(x + 42, y + 73, 63, 3, TOOL_BORDER);
+    vga_graphics_fill(x + 42, y + 83, 85, 3, TOOL_BORDER);
+    vga_graphics_fill(x + 14, y + 123, 146, 9, desktop_style->bar);
+    desktop_heading(x + 16, y + 144, prefs.dark_theme ? "Escuro" : "Claro", TOOL_TEXT);
+    tool_label(x + 188, y + 40, "Tema  [1]", TOOL_TEXT);
     tool_button(x + 324, y + 34, 198, prefs.dark_theme ? "Escuro" : "Claro", TOOL_BLUE, 1);
-    vga_graphics_fill(x + 24, y + 108, 25, 23, TOOL_PANEL);
-    tool_label(x + 31, y + 110, "2", TOOL_MUTED);
-    tool_label(x + 63, y + 108, "Relogio", TOOL_TEXT);
+    vga_graphics_fill(x + 188, y + 84, 334, 1, TOOL_BORDER);
+    tool_label(x + 188, y + 108, "Relogio  [2]", TOOL_TEXT);
     tool_button(x + 324, y + 101, 198, prefs.clock_12h ? "12 horas" : "24 horas", TOOL_TEXT, 1);
-    vga_graphics_fill(x + 16, y + 162, SETTINGS_WIDTH - 32, 1, TOOL_BORDER);
     if (prefs.notice)
-        tool_label(x + 24, y + 181, prefs.notice, TOOL_MUTED);
+        tool_label(x + 188, y + 181, prefs.notice, TOOL_MUTED);
 }
 #endif

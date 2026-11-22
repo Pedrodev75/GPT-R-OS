@@ -34,6 +34,15 @@ as ferramentas do sistema. O Terminal usa o tema até que o comando
 na própria área de conteúdo controlam suas próprias cores e recebem
 cliques nas mesmas coordenadas.
 
+O Iniciar organiza as sete ferramentas em mosaicos. As setas acima e abaixo
+percorrem as opções e Enter abre a seleção. Na barra de tarefas, cada
+janela tem um ícone. O nome aparece quando há espaço disponível. O
+Explorador reúne Voltar, Subir, Colar e Novo na barra lateral.
+
+A paisagem original tem paletas diurna e noturna. Para regenerar a
+ilustração e os ícones a partir de suas formas, execute
+`python tools/bake-desktop-art.py` no host com Pillow instalado.
+
 O sistema usa máscaras de glifos integradas ao kernel para **Inter** nos
 controles e **IBM Plex Mono** no texto de console e no Editor, mantendo a
 grade 1024×768 e as dimensões das células. Para regenerar as máscaras no

@@ -10,12 +10,12 @@
 .equ GUI_PRESENT, 7
 .equ GUI_WAIT, 8
 .equ MAX_VALUE, 999999999
-.equ KEY_X, 16
-.equ KEY_Y, 72
-.equ KEY_W, 100
-.equ KEY_H, 39
-.equ STEP_X, 105
-.equ STEP_Y, 46
+.equ KEY_X, 214
+.equ KEY_Y, 18
+.equ KEY_W, 50
+.equ KEY_H, 53
+.equ STEP_X, 55
+.equ STEP_Y, 58
 
 # r12: display, r13: left operand, r14b: operator, r15d: state.
 _start:
@@ -158,20 +158,20 @@ calculate:
     ret
 
 paint:
-    mov edi, 0x0d192b
+    mov edi, 0xf4f3e9
     mov eax, GUI_BEGIN
     int 0x80
-    mov edi, 16
-    mov esi, 12
-    mov edx, 415
-    mov ecx, 46
-    mov r8d, 0x142941
+    mov edi, 0
+    mov esi, 0
+    mov edx, 201
+    mov ecx, 264
+    mov r8d, 0x254b59
     call rectangle
     mov edi, 16
-    mov esi, 56
-    mov edx, 415
+    mov esi, 148
+    mov edx, 169
     mov ecx, 2
-    mov r8d, 0x386583
+    mov r8d, 0x638a8a
     call rectangle
 
     # Write decimal digits backwards into the app's own stack.
@@ -201,20 +201,37 @@ paint:
     cmp r15d, 2
     jne .check_limit
     lea rdx, [rip + zero_error]
-    mov ecx, zero_error_end - zero_error
+    lea rcx, [rip + zero_error_end]
+    sub rcx, rdx
     jmp .display
 .check_limit:
     cmp r15d, 4
     jne .display
     lea rdx, [rip + size_error]
-    mov ecx, size_error_end - size_error
+    lea rcx, [rip + size_error_end]
+    sub rcx, rdx
 .display:
-    mov edi, 415
+    # Diagnostic messages wrap onto two lines within the readout.
+    cmp ecx, 11
+    jbe .single_line
+    push rdx
+    push rcx
+    mov ecx, 7
+    mov edi, 18
+    mov esi, 83
+    mov r8d, 0xfaf7ea
+    call label
+    pop rcx
+    pop rdx
+    add rdx, 7
+    sub ecx, 7
+.single_line:
+    mov edi, 188
     mov eax, ecx
     shl eax, 4
     sub edi, eax
-    mov esi, 24
-    mov r8d, 0xe5f2fa
+    mov esi, 112
+    mov r8d, 0xfaf7ea
     call label
     test r14b, r14b
     je .buttons
@@ -223,7 +240,7 @@ paint:
     mov edi, 32
     mov esi, 24
     mov ecx, 1
-    mov r8d, 0x65daf1
+    mov r8d, 0x91d3bd
     call label
 
 .buttons:
@@ -241,24 +258,24 @@ paint:
     mov esi, r9d
     mov edx, KEY_W
     mov ecx, KEY_H
-    mov r8d, 0x1b304a
+    mov r8d, 0x45606c
     mov eax, r10d
     and eax, 3
     cmp eax, 3
     jne .check_clear
-    mov r8d, 0x254760
+    mov r8d, 0x366e70
 .check_clear:
     cmp r10d, 12
     jne .check_equal
-    mov r8d, 0x593d3b
+    mov r8d, 0x895953
 .check_equal:
     cmp r10d, 14
     jne .background
-    mov r8d, 0x23657b
+    mov r8d, 0x176854
 .background:
     call rectangle
-    lea edi, [r11 + 42]
-    lea esi, [r9 + 9]
+    lea edi, [r11 + 17]
+    lea esi, [r9 + 16]
     lea rdx, [rip + keys]
     add rdx, r10
     mov ecx, 1

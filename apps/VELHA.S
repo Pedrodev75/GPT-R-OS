@@ -9,13 +9,13 @@
 .equ GUI_TEXT, 6
 .equ GUI_PRESENT, 7
 .equ GUI_WAIT, 8
-.equ BOARD_X, 25
-.equ BOARD_Y, 54
-.equ STEP, 62
-.equ CELL_SIZE, 55
-.equ UI_TEXT, 0xe4edf8
-.equ X_COLOR, 0x65daf1
-.equ O_COLOR, 0xffcf88
+.equ BOARD_X, 239
+.equ BOARD_Y, 44
+.equ STEP, 63
+.equ CELL_SIZE, 59
+.equ UI_TEXT, 0xfcfaf1
+.equ X_COLOR, 0x74dbc6
+.equ O_COLOR, 0xffcd99
 
 .macro rect x, y, w, h, color
     mov edi, \x
@@ -59,10 +59,10 @@ _start:
     movzx r9d, ax
     shr eax, 16
     mov r10d, eax
-    cmp r9d, 238
+    cmp r9d, 18
     jb .board
-    cmp r9d, 419
-    jae .wait
+    cmp r9d, 205
+    jae .board
     cmp r10d, 169
     jb .wait
     cmp r10d, 206
@@ -133,39 +133,40 @@ _start:
     ud2
 
 paint:
-    mov edi, 0x0d192b
+    mov edi, 0xf4f3e9
     mov eax, GUI_BEGIN
     int 0x80
     test rax, rax
     js .exit
-    text 25, 12, title, UI_TEXT
-    rect 229, 53, 190, 100, 0x142941
+    rect 0, 0, 228, 264, 0x254b59
+    text 12, 22, title, UI_TEXT
+    rect 16, 61, 183, 2, 0x49717a
     test r14d, r14d
     jz .turn
     cmp r14b, 'D'
     je .tie
     cmp r14b, 'X'
     je .xwon
-    text 241, 76, o_won, O_COLOR
+    text 20, 86, o_won, O_COLOR
     jmp .controls
 .xwon:
-    text 241, 76, x_won, X_COLOR
+    text 20, 86, x_won, X_COLOR
     jmp .controls
 .tie:
-    text 241, 76, tie, UI_TEXT
+    text 20, 86, tie, UI_TEXT
     jmp .controls
 .turn:
     cmp r13b, 'X'
     je .xturn
-    text 241, 76, o_turn, O_COLOR
+    text 20, 86, o_turn, O_COLOR
     jmp .controls
 .xturn:
-    text 241, 76, x_turn, X_COLOR
+    text 20, 86, x_turn, X_COLOR
 .controls:
-    rect 238, 169, 181, 37, 0x254765
-    rect 238, 218, 181, 33, 0x1b3049
-    text 249, 175, restart, UI_TEXT
-    text 249, 223, quit, UI_TEXT
+    rect 18, 169, 187, 37, 0x416b70
+    rect 18, 218, 187, 33, 0x31555e
+    text 26, 175, restart, UI_TEXT
+    text 26, 223, quit, UI_TEXT
     xor ebx, ebx
 .cell:
     mov eax, ebx
@@ -176,7 +177,7 @@ paint:
     add r10d, BOARD_X
     imul r11d, eax, STEP
     add r11d, BOARD_Y
-    rect r10d, r11d, CELL_SIZE, CELL_SIZE, 0x1b3049
+    rect r10d, r11d, CELL_SIZE, CELL_SIZE, 0x31535e
     cmp byte ptr [r12 + rbx], 'X'
     je .mark_x
     cmp byte ptr [r12 + rbx], 'O'

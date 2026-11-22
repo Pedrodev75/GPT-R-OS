@@ -351,11 +351,14 @@ void trash_draw(unsigned int x, unsigned int y)
         for (const char *p = path; *p; ++p)
             if (*p == '/')
                 base = p + 1;
-        desktop_text_fit(x + 24, top + 5, base, TOOL_TEXT, 210);
+        desktop_symbol(SYMBOL_DOCUMENT, x + 24, top + 3, 0);
+        desktop_text_fit(x + 56, top + 5, base, TOOL_TEXT, 181);
         desktop_text_fit(x + 251, top + 5, path, TOOL_TEXT, TRASH_WIDTH - 275);
     }
-    if (!bin.count)
-        tool_label(x + 24, y + ROW_TOP + 8, "Lixeira vazia", TOOL_MUTED);
+    if (!bin.count) {
+        desktop_symbol(SYMBOL_TRASH, x + TRASH_WIDTH / 2 - 21, y + 111, 1);
+        desktop_heading(x + TRASH_WIDTH / 2 - 74, y + 167, "Lixeira vazia", TOOL_TEXT);
+    }
     if (bin.notice)
         tool_label(x + 16, y + 310, bin.notice, TOOL_GOLD);
     vga_graphics_fill(x, y + FOOTER - 9, TRASH_WIDTH, TRASH_HEIGHT - FOOTER + 9, TOOL_PANEL);

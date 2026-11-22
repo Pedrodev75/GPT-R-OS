@@ -35,10 +35,10 @@ def rasterize(path, size, characters, variations=None, wide=False):
     return metrics, mask
 
 
-def write(target, name, prefix, metrics, mask):
+def write(target, name, prefix, metrics, mask, glyph_type=None):
     assert len(mask) <= 65535
     lines = [f"/* {name}. Generated with tools/rasterize-ui-fonts.py. */",
-             f"static const struct {prefix}_glyph {prefix}_glyphs[] = {{"]
+             f"static const struct {glyph_type or prefix}_glyph {prefix}_glyphs[] = {{"]
     lines.extend("    {" + ", ".join(map(str, row)) + "}," for row in metrics)
     lines.extend(["};", "", f"static const unsigned char {prefix}_mask[] = {{"])
     for i in range(0, len(mask), 16):
@@ -54,9 +54,13 @@ def main():
     ascii_glyphs = "".join(map(chr, range(32, 127)))
     write(ROOT / "kernel/desktop/ui_font.inc", "Inter 16 px, optical size 16, weight 450",
           "ui", *rasterize(args.inter, 16, ascii_glyphs + CONSOLE_EXTRA, [16, 450]))
+    write(ROOT / "kernel/desktop/heading.inc", "Inter 26 px, optical size 26, weight 570",
+          "heading", *rasterize(args.inter, 26, ascii_glyphs, [26, 570]), glyph_type="ui")
     metrics, mask = rasterize(args.plex_mono, 18, ascii_glyphs + CONSOLE_EXTRA + "´", wide=True)
     assert all(0 <= 18 + top and 18 + top + height <= 22 and width + left + 2 <= 16
                for _, width, height, _, left, top in metrics)
+    assert all(0 <= 16 + top and 16 + top + height <= 20
+               for _, _, height, _, _, top in metrics[:len(ascii_glyphs)])
     write(ROOT / "kernel/drivers/console_font.inc", "IBM Plex Mono Regular 18 px",
           "console", [row[:3] + row[4:] for row in metrics], mask)
 

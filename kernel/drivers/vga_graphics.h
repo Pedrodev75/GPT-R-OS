@@ -36,12 +36,15 @@ void vga_graphics_resume_console(void);
 void vga_graphics_fill(unsigned int x, unsigned int y, unsigned int width,
     unsigned int height, unsigned int rgb);
 /* Packed 4-bit coverage, high nibble first, with no padding between rows. */
+void vga_graphics_sprite(unsigned int x, unsigned int y, unsigned int size,
+    const unsigned char *pixels, const unsigned int tints[16]);
 void vga_graphics_mask(unsigned int x, unsigned int y, unsigned int width,
     unsigned int height, const unsigned char *coverage, unsigned int rgb);
 void vga_graphics_overlay_glyph(unsigned int x, unsigned int y,
     unsigned char glyph, unsigned int rgb);
 void vga_graphics_overlay_cell(unsigned int x, unsigned int y,
     unsigned char glyph, unsigned int foreground, unsigned int background);
+void vga_graphics_app_glyph(unsigned int x, unsigned int y, unsigned char glyph, unsigned int rgb);
 void vga_graphics_console_glyph(unsigned int x, unsigned int y,
     unsigned char glyph, unsigned int rgb);
 void vga_graphics_set_console_theme(int dark);

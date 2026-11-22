@@ -139,12 +139,13 @@ void tasks_draw(unsigned int x, unsigned int y)
     vga_graphics_fill(x, y, TASKS_WIDTH, TASKS_HEIGHT, TOOL_BG);
     vga_graphics_fill(x, y, TASKS_WIDTH, 60, TOOL_PANEL);
     vga_graphics_fill(x, y + 59, TASKS_WIDTH, 1, TOOL_BORDER);
-    vga_graphics_fill(x + 16, y + 16, 294, 27, TOOL_HILITE);
-    tool_number(x + 25, y + 19, active, TOOL_GREEN);
-    tool_label(x + 52, y + 19, "Processos ativos", TOOL_TEXT);
-    vga_graphics_fill(x + 324, y + 16, 231, 27, TOOL_ROW);
-    tool_number(x + 333, y + 19, open, TOOL_BLUE);
-    tool_label(x + 360, y + 19, "Janelas APP", TOOL_TEXT);
+    const char active_value[] = {(char)('0' + active), 0};
+    const char open_value[] = {(char)('0' + open), 0};
+    desktop_heading(x + 20, y + 14, active_value, TOOL_GREEN);
+    tool_label(x + 53, y + 20, "Processos ativos", TOOL_TEXT);
+    vga_graphics_fill(x + 206, y + 12, 1, 36, TOOL_BORDER);
+    desktop_heading(x + 227, y + 14, open_value, TOOL_BLUE);
+    tool_label(x + 260, y + 20, "Janelas APP", TOOL_TEXT);
     tool_label(x + 28, y + 70, "PID", TOOL_MUTED);
     tool_label(x + 107, y + 70, "Programa", TOOL_MUTED);
     tool_label(x + 324, y + 70, "Estado", TOOL_MUTED);
@@ -175,6 +176,8 @@ void tasks_draw(unsigned int x, unsigned int y)
         tool_number(x + 484, top + 12, cpu_percent[i], TOOL_TEXT);
         tool_number(x + 558, top + 12, task->app.memory_bytes / 1024, TOOL_TEXT);
         tool_number(x + 618, top + 12, task->app.elapsed_ticks / TIMER_TICKS_PER_SECOND, TOOL_TEXT);
+        vga_graphics_fill(x + 484, top + TASK_ROW - 5, 50, 2, TOOL_BORDER);
+        vga_graphics_fill(x + 484, top + TASK_ROW - 5, cpu_percent[i] / 2, 2, TOOL_GREEN);
         ++row;
     }
     if (!open)
